@@ -7,14 +7,14 @@ import com.racingsim.track.TrackSpline;
 /**
  * The racing line as a lateral offset d(s). On the oval the classic line: high (near the wall)
  * on the straights approaching a turn, low (near the white line) at the apex, drifting back up
- * on exit. On the road course the minimum-curvature line within the road (less the car's width):
+ * on exit. On the Grand Prix circuit the minimum-curvature line within the road (less the car's width):
  * out wide, clip the apex, out wide again, worked out once when the track is loaded.
  */
 public final class RacingLine {
 
     public static final float HIGH = 4.3f;
     public static final float LOW = -5.0f;
-    /** How close (m) the road-course line comes to the road edge (car center). */
+    /** How close (m) the Grand Prix circuit line comes to the road edge (car center). */
     public static final float EDGE_MARGIN = 1.3f;
     /** How far before/after the turn the line starts moving (meters). */
     private static final float SPREAD = 140f;
@@ -22,7 +22,7 @@ public final class RacingLine {
     private final TrackSpline track;
     private final float[] centers;
     private final float halfWidth;
-    // road course: offsets and path curvature every step metres
+    // Grand Prix circuit: offsets and path curvature every step metres
     private float step = 2f;
     private float[] offsets, curv;
 
@@ -31,7 +31,7 @@ public final class RacingLine {
         if (!TrackSpline.isOval()) {
             centers = new float[0];
             halfWidth = 1f;
-            buildRoadLine();
+            buildGrandPrixLine();
             return;
         }
         float[] starts = track.turnStarts();
@@ -65,7 +65,7 @@ public final class RacingLine {
         return a[i] + (a[(i + 1) % a.length] - a[i]) * t;
     }
 
-    private void buildRoadLine() {
+    private void buildGrandPrixLine() {
         // Minimum curvature: each point of the line is pulled toward the straight line between its
         // neighbours (Gauss-Seidel with over-relaxation), within the road less EDGE_MARGIN. Solved
         // on an 8 m spacing first (the long-range shape of each turn), then refined every 2 m.

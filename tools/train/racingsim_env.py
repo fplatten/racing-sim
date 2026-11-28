@@ -21,7 +21,12 @@ Reward: metres of progress / 10 per step, -0.5 per step with two or more wheels 
 -5 per contact, -10 per track-limits penalty (on top of the power cut it brings), -20 and the end of
 the episode for a crash (the car is towed back: "recovered"). strict=True: a track-limits penalty
 ends the episode (-30), a crash costs 50, a contact 10, and tailgating (time to contact under 1 s
-with a car right ahead) 0.2 a step.
+with a car right ahead) 0.2 a step. off_cost replaces the 0.5 a step for two or more wheels off;
+in strict mode all four wheels off costs twice that. contact_cost / limits_cost, when given, replace
+the contact and track-limits penalties.
+hot_starts (0..1): that share of episodes starts 200-1000 m before a place where this env's car went
+off (track limits) or crashed, at 40-75 m/s, so a mistake made at race pace is practised at race pace. Contacts count as mistakes
+too. pack_starts (0..1): that share of episodes starts 12-40 m behind an AI car, at its speed.
 """
 import json
 import math
@@ -68,13 +73,19 @@ def observe(st):
 class RacingSimEnv(_Base):
     metadata = {"render_modes": []}
 
-    def __init__(self, track="road", port=4600, opponents=0, max_steps=3000, control_hz=30, seed=0,
-                 start_spread=True, java="java", strict=False):
+    def __init__(self, track="grandprix", port=4600, opponents=0, max_steps=3000, control_hz=30, seed=0,
+                 start_spread=True, java="java", strict=False, off_cost=0.5, contact_cost=None, limits_cost=None, hot_starts=0.0, pack_starts=0.0):
         self.track, self.port, self.opponents = track, port, opponents
         self.max_steps, self.control_hz, self.start_spread = max_steps, control_hz, start_spread
         # strict: a track-limits penalty ends the episode (-30), a crash costs 50, a contact 10, and
         # closing on a car right ahead (time to contact under 1 s) 0.2 a step
         self.strict = strict
+        self.off_cost = off_cost
+        self.hot_starts = hot_starts
+        self.pack_starts = pack_starts
+        self.hot = []   # s of the last mistakes
+        self.contact_cost = contact_cost if contact_cost is not None else (10.0 if strict else 5.0)
+        self.limits_cost = limits_cost if limits_cost is not None else (30.0 if strict else 10.0)
         self.rng = random.Random(seed)
         self.proc = None
         self.sock = None
@@ -156,12 +167,22 @@ class RacingSimEnv(_Base):
         length = self.track_msg["length"]
         s = self.rng.uniform(0, length) if self.start_spread else 0.0
         speed = self.rng.uniform(10, 50) if self.start_spread else 0.0
-        self._send({"type": "reset", "s": s, "d": self.rng.uniform(-2, 2), "speed": speed})
+        if self.start_spread and self.hot and self.rng.random() < self.hot_starts:
+            s = (self.rng.choice(self.hot) - self.rng.uniform(200, 1000)) % length
+            speed = self.rng.uniform(40, 75)
+        msg = {"type": "reset", "s": s, "d": self.rng.uniform(-2, 2), "speed": speed}
+        if self.start_spread and self.opponents > 0 and self.rng.random() < self.pack_starts:
+            msg["pack"] = self.rng.uniform(12, 40)
+        self._send(msg)
         self.state, _ = self._next_state()
         self.steps = 0
         obs = observe(self.state)
         info = {"s": self.state["car"]["s"]}
         return (_np.asarray(obs, dtype=_np.float32) if _np else obs), info
+
+    def _mistake(self):
+        self.hot.append(self.state["car"]["s"])
+        del self.hot[:-50]
 
     def step(self, action):
         steer = max(-1.0, min(1.0, float(action[0])))
@@ -175,8 +196,9 @@ class RacingSimEnv(_Base):
         ds = (self.state["car"]["s"] - prev["car"]["s"] + length / 2) % length - length / 2
         reward = ds / 10.0
         terminated = False
-        if self.state["car"]["wheelsOnTrack"] < 3:
-            reward -= 0.5
+        on = self.state["car"]["wheelsOnTrack"]
+        if on < 3:
+            reward -= self.off_cost * (2.0 if self.strict and on == 0 else 1.0)
         if self.strict:
             # tailgating: closing fast on a car right ahead in our lane
             for o in self.state["opponents"]:
@@ -184,13 +206,16 @@ class RacingSimEnv(_Base):
                     reward -= 0.2
         for e in events:
             if e["event"] == "contact":
-                reward -= 10.0 if self.strict else 5.0
+                reward -= self.contact_cost
+                self._mistake()
             elif e["event"] == "trackLimits":
-                reward -= 30.0 if self.strict else 10.0
+                reward -= self.limits_cost
                 terminated = terminated or self.strict
+                self._mistake()
             elif e["event"] == "recovered":
                 reward -= 50.0 if self.strict else 20.0
                 terminated = True
+                self._mistake()
         truncated = self.steps >= self.max_steps
         obs = observe(self.state)
         info = {"s": self.state["car"]["s"], "speed": self.state["car"]["speed"], "events": events}

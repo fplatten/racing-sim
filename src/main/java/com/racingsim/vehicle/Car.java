@@ -102,9 +102,9 @@ public final class Car implements DraftingSystem.Participant {
     /** Teleports the car onto the track at (s, d) moving forward at {@code speed}. */
     public void placeOnTrack(TrackSpline track, float s, float d, float speed) {
         Vector3f normal = track.surfaceNormal(s, d, null);
-        // along the road, up or down its slope (the road course's hills)
+        // along the road, up or down its slope (the Grand Prix circuit's hills)
         Vector3f fwd = track.forward(s, null);
-        if (TrackSpline.isRoadCourse()) fwd.subtractLocal(normal.mult(fwd.dot(normal))).normalizeLocal();
+        if (TrackSpline.isGrandPrix()) fwd.subtractLocal(normal.mult(fwd.dot(normal))).normalizeLocal();
         Vector3f p = track.point(s, d, null).addLocal(normal.mult(rideHeight + 0.03f));
         Quaternion q = new Quaternion();
         q.lookAt(fwd, normal);

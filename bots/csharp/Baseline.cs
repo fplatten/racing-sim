@@ -7,8 +7,8 @@ namespace RacingSim.Bots;
 public sealed class Baseline : Bot
 {
     const double GripUse = 0.85;                          // share of the tires' grip planned on
-    const double AeroGripRoad = 0.0025, AeroGripOval = 0.0010;  // cornering grip per (m/s)^2 of downforce
-    const double BrakeDecelRoad = 16.0, BrakeDecelOval = 9.0;   // m/s^2 planned under braking
+    const double AeroGripGrandPrix = 0.0025, AeroGripOval = 0.0010;  // cornering grip per (m/s)^2 of downforce
+    const double BrakeDecelGrandPrix = 16.0, BrakeDecelOval = 9.0;   // m/s^2 planned under braking
     const double LookBase = 8.0, LookPerSpeed = 0.35;           // steering look-ahead (m, + per m/s)
     const double SteerGain = 2.2, YawDamp = 0.25;
     const double PassOffset = 3.2, SpeedMargin = 0.5;
@@ -23,7 +23,7 @@ public sealed class Baseline : Bot
 
     public override Control OnTick(State st)
     {
-        bool road = Track == null || Track.Layout == "road";
+        bool grandPrix = Track == null || Track.Layout == "grandprix";
         double v = Math.Max(st.CarValue("speed"), 1.0), s = st.CarValue("s"), d = st.CarValue("d");
 
         // the lane: the middle of the road, or beside a car close ahead
@@ -58,8 +58,8 @@ public sealed class Baseline : Bot
 
         // speed
         double muG = GripUse * Welcome!["car"]!["tireMu"]!.GetValue<double>() * 9.81;
-        double aero = road ? AeroGripRoad : AeroGripOval;
-        double dec = road ? BrakeDecelRoad : BrakeDecelOval;
+        double aero = grandPrix ? AeroGripGrandPrix : AeroGripOval;
+        double dec = grandPrix ? BrakeDecelGrandPrix : BrakeDecelOval;
         double target = 200;
         for (int i = -1; i < st.Ahead.Length; i++)
         {

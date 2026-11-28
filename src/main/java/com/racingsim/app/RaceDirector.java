@@ -26,7 +26,7 @@ import java.util.Map;
  *   <li>step each car's {@code VehiclePhysics}</li>
  *   <li>lap / position bookkeeping and AI recovery</li>
  * </ol>
- * The oval has a rolling start, three abreast; the road course a standing start: the field lines
+ * The oval has a rolling start, three abreast; the Grand Prix circuit a standing start: the field lines
  * up two by two, staggered, and waits on the brakes while five red lights come on, one a second;
  * the race (and its clock) starts when they go out ({@link #startLights()}, {@link #greenTime()}).
  */
@@ -39,7 +39,7 @@ public final class RaceDirector implements FixedStepPhysics.Listener {
     public static final float GRID_ROW_GAP = 18f;
     private static final float[] GRID_LANES = {-4.6f, -0.4f, 3.8f};
     public static final float ROLLING_START_SPEED = 58f;   // m/s (~130 mph)
-    /** Standing start (road course): two by two, staggered, the pole 8 m behind the line. */
+    /** Standing start (Grand Prix circuit): two by two, staggered, the pole 8 m behind the line. */
     private static final float POLE_GAP = 8f, STAGGER_GAP = 7.5f, STAGGER_LANE = 3.0f;
     /** Standing start: a red light comes on every LIGHT_INTERVAL s; all five go out together. */
     public static final float LIGHT_INTERVAL = 1f, LIGHTS_OUT_AT = 6.2f;
@@ -72,7 +72,7 @@ public final class RaceDirector implements FixedStepPhysics.Listener {
     /** Standing start: time since the field lined up (-1: the lights are out), and since they went out. */
     private volatile float lightsTime = -1f, greenTime = -1f;
     /**
-     * Track limits (the road course): all four wheels off the tarmac for more than LIMITS_OFF_TIME s
+     * Track limits (the Grand Prix circuit): all four wheels off the tarmac for more than LIMITS_OFF_TIME s
      * at racing speed (a cut corner, or running wide) cuts the car's power to LIMITS_THROTTLE for
      * LIMITS_PENALTY s, which costs more than any cut gains. Counted again only once the car has
      * been back on the tarmac.
@@ -248,10 +248,10 @@ public final class RaceDirector implements FixedStepPhysics.Listener {
     /**
      * Grid position (s, d) of a slot (0 = pole). The oval: rows of three abreast, pole on the
      * inside; the last row sits at the exit of turn 4 so the whole field is on the front straight.
-     * The road course: two by two, staggered, behind the start line.
+     * The Grand Prix circuit: two by two, staggered, behind the start line.
      */
     public static float[] gridSlot(int slot, int carCount) {
-        if (TrackSpline.isRoadCourse()) {
+        if (TrackSpline.isGrandPrix()) {
             // pole on the left (the outside line into the first turn, a right-hander), each car
             // half a row behind the one before it on the other side
             return new float[]{TrackSpline.wrapS(-POLE_GAP - slot * STAGGER_GAP), slot % 2 == 0 ? -STAGGER_LANE : STAGGER_LANE};
@@ -282,7 +282,7 @@ public final class RaceDirector implements FixedStepPhysics.Listener {
         for (Car c : field) addCar(c, aiDrivers.get(c));
     }
 
-    /** Lines every car up on the grid (in the order they were added): rolling on the oval, stopped on the road course. */
+    /** Lines every car up on the grid (in the order they were added): rolling on the oval, stopped on the Grand Prix circuit. */
     public void placeGrid() {
         float speed = TrackSpline.isOval() ? ROLLING_START_SPEED : 0f;
         for (int i = 0; i < cars.size(); i++) {
@@ -300,10 +300,10 @@ public final class RaceDirector implements FixedStepPhysics.Listener {
 
     /** Resets the field to the grid and starts a race of {@code laps} laps with {@code stops} mandatory pit stops. */
     public void startRace(int laps, int stops) {
-        if (!TrackSpline.layout().hasPits()) stops = 0;      // the road course has no pit lane
+        if (!TrackSpline.layout().hasPits()) stops = 0;      // the Grand Prix circuit has no pit lane
         placeGrid();
-        // the oval: a rolling start; the road course: a standing start behind the lights
-        lightsTime = TrackSpline.isRoadCourse() ? 0f : -1f;
+        // the oval: a rolling start; the Grand Prix circuit: a standing start behind the lights
+        lightsTime = TrackSpline.isGrandPrix() ? 0f : -1f;
         greenTime = -1f;
         lapTracker.newRace(laps, stops);
         for (int i = 0; i < cars.size(); i++) {
@@ -399,7 +399,7 @@ public final class RaceDirector implements FixedStepPhysics.Listener {
             for (AIDriver ai : drivers) {
                 if (ai.getCar() != player && !botDrives(ai.getCar(), dt)) ai.update(dt, cars);
             }
-            if (TrackSpline.isRoadCourse()) for (Car c : cars) applyTrackLimits(c, dt);
+            if (TrackSpline.isGrandPrix()) for (Car c : cars) applyTrackLimits(c, dt);
         }
 
         for (Car c : cars) {

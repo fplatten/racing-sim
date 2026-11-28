@@ -39,7 +39,7 @@ import java.util.Random;
  * The game: shows a splash screen with a loading bar while the world is built step by step (one
  * step per frame so the bar animates), then runs MENU (track, race length, 1-32 opponents, the
  * player's starting position, 0-3 mandatory pit stops) -> RACE (oval: rolling start three abreast from the beginning of the
- * front straight, off the last turn; road course: standing start behind five red lights) -> RESULTS
+ * front straight, off the last turn; Grand Prix circuit: standing start behind five red lights) -> RESULTS
  * (checkered flag) -> back to the MENU. Changing the TRACK in the menu builds the world again
  * (track, scenery, physics, cars) behind the splash, keeping the other settings.
  * AI cars are created on demand (up to a 33-car field) and reused between races.
@@ -112,7 +112,7 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
     // RACINGSIM_MOVIE_LAP=1: run until the player completes lap 1, then fade to black and show the
     // repository link (an outro), instead of stopping after MOVIE_SECONDS
     private final boolean movieLap = System.getenv("RACINGSIM_MOVIE_LAP") != null;
-    private static final int MOVIE_LAP_MAX_SECONDS = 300;        // safety stop (a road course lap is ~2 min)
+    private static final int MOVIE_LAP_MAX_SECONDS = 300;        // safety stop (a Grand Prix circuit lap is ~2 min)
     private static final float OUTRO_FADE = 2.0f, OUTRO_TEXT_IN = 1.0f, OUTRO_HOLD = 5.0f;
     private static final String OUTRO_URL = "https://github.com/fplatten/racing-sim";
     private float outroTime = -1f;                                // < 0: no outro yet
@@ -148,7 +148,7 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
             // fixed-step recording: the game runs at exactly 30 fps of video time
             stateManager.attach(new com.jme3.app.state.VideoRecorderAppState(new java.io.File(movieFile), 0.8f, MOVIE_FPS));
         }
-        // the track: -Dtrack=road (or ./gradlew run -Ptrack=road) races on the road course
+        // the track: -Dtrack=grandprix (or ./gradlew run -Ptrack=grandprix) races on the Grand Prix circuit
         TrackSpline.selectLayout(TrackLayout.fromSystemProperty());
         rootNode.attachChild(world);
         int botPort = com.racingsim.bot.BotServer.configuredPort();
@@ -280,12 +280,12 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
             space.setGravity(new Vector3f(0, -9.81f, 0));
             loop = FixedStepPhysics.install(space);
         }));
-        loadSteps.add(new LoadStep(TrackSpline.isOval() ? "Building the 2.5-mile oval" : "Building the 4.352-mile road course", () -> {
+        loadSteps.add(new LoadStep(TrackSpline.isOval() ? "Building the 2.5-mile oval" : "Building the 4.352-mile Grand Prix circuit", () -> {
             track = new TrackSpline();
             built = new TrackBuilder(track, assetManager).build(space);
             world.attachChild(built.node());
         }));
-        // the road course: woods on the hills, stands at the start, the hairpin, the valley and the chicane
+        // the Grand Prix circuit: woods on the hills, stands at the start, the hairpin, the valley and the chicane
         loadSteps.add(new LoadStep(TrackSpline.isOval() ? "Raising the grandstands" : "Planting the forest", () ->
                 world.attachChild(new Scenery(assetManager, track, built.terrain()).build())));
         loadSteps.add(new LoadStep("Preparing your car", () -> {
@@ -317,7 +317,7 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
             float w = settings.getWidth(), h = settings.getHeight();
             hud = new Hud(assetManager, guiFont, w, h);
             menu = new MenuScreen(assetManager, guiFont, w, h);
-            if (TrackSpline.isRoadCourse()) menu.setDownforce(TrackSpline.layout().defaultDownforce());
+            if (TrackSpline.isGrandPrix()) menu.setDownforce(TrackSpline.layout().defaultDownforce());
             results = new ResultsScreen(assetManager, guiFont, w, h);
             confirm = new ConfirmDialog(assetManager, guiFont, w, h);
             confirm.getNode().setLocalTranslation(0, 0, 20f);
@@ -515,7 +515,7 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
         recordMovieAudio();
         if (state == State.MENU && splashFade <= 0f) {
             movieMenuTime += tpf;
-            // (the menu opens on the TRACK row; the road course keeps its default wing)
+            // (the menu opens on the TRACK row; the Grand Prix circuit keeps its default wing)
             String[] cues = TrackSpline.isOval() ? new String[]{
                     "1.0 D", "1.25 D", "1.5 R", "1.75 R", "2.0 R", "2.25 R", "2.5 R", "2.75 R",   // 7 -> 13 opponents
                     "3.4 D", "3.8 R", "4.05 R", "4.3 R",                                 // start P6 -> P9
@@ -873,7 +873,7 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
         int cars = director.getCars().size();
         float midS = RaceDirector.gridSlot(cars / 2, cars)[0];
         float sweep = FastMath.sin(orbitAngle);
-        // (the oval: from the infield; the road course: from the run-off on the left)
+        // (the oval: from the infield; the Grand Prix circuit: from the run-off on the left)
         float eyeD = TrackSpline.isOval() ? -13f : Math.max(track.minD(midS) + 2f, -11f);
         Vector3f eye = track.point(midS + 32f * sweep, eyeD + 3f * FastMath.cos(orbitAngle * 0.7f), null).addLocal(0, 4.5f, 0);
         Vector3f center = track.point(midS + 8f * sweep, 0.5f, null);

@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The track's geometry: the 2.5-mile rectangular oval, or the 4.352-mile road course (see
+ * The track's geometry: the 2.5-mile rectangular oval, or the 4.352-mile Grand Prix circuit (see
  * {@link TrackLayout}). One track is loaded at a time, chosen with {@link #selectLayout} before
  * the track is built; {@link #LENGTH}, the road edges and the walls below are that track's.
  * <p>
@@ -21,9 +21,9 @@ import java.util.List;
  * </ul>
  * World frame: Y up, the centerline lies in the XZ plane; the racing surface height is
  * given by {@link #height(float, float)} (on the oval the banking pivots about the inner edge of
- * the road; the road course is flat across and climbs and falls along the lap).
+ * the road; the Grand Prix circuit is flat across and climbs and falls along the lap).
  * <p>
- * The road course is sampled every metre: centerline, heading, curvature, elevation (a monotone
+ * The Grand Prix circuit is sampled every metre: centerline, heading, curvature, elevation (a monotone
  * cubic through key heights), the walls (barriers) on each side and the kerbs; positions between
  * samples are interpolated, and {@link #project} uses a spatial grid of the samples. (The Unreal
  * port's FTrackSpline, whose (x, y, z) is this (x, z, y).)
@@ -36,12 +36,12 @@ public final class TrackSpline {
     public static final float TURN = MILE / 4f;             //  402.34 m
     public static final float OVAL_LENGTH = 2 * STRAIGHT + 2 * CHUTE + 4 * TURN; // 4023.36 m
     public static final float TURN_RADIUS = TURN / FastMath.HALF_PI;             // ~256 m
-    /** The road course: 4.352 miles, clockwise, 102.2 m from its lowest point (y = 0) to its highest. */
-    public static final float ROAD_LENGTH = 7004f;
-    public static final float ROAD_HALF_WIDTH = 6.5f;
-    /** Road course kerbs: painted, raised a little, as grippy as the road. */
+    /** The Grand Prix circuit: 4.352 miles, clockwise, 102.2 m from its lowest point (y = 0) to its highest. */
+    public static final float GRAND_PRIX_LENGTH = 7004f;
+    public static final float GRAND_PRIX_HALF_WIDTH = 6.5f;
+    /** Grand Prix circuit kerbs: painted, raised a little, as grippy as the road. */
     public static final float KERB_WIDTH = 1.2f;
-    /** Road course barriers. */
+    /** Grand Prix circuit barriers. */
     public static final float BARRIER_HEIGHT = 1.0f;
 
     private static TrackLayout layout = TrackLayout.OVAL;
@@ -63,8 +63,8 @@ public final class TrackSpline {
     public static final float OUTER_WALL_HEIGHT = 1.2f;
     public static final float INNER_WALL_HEIGHT = 1.0f;
 
-    /** A road-course turn: tighter than this radius (m). */
-    private static final float ROAD_TURN_RADIUS = 600f;
+    /** A Grand Prix circuit turn: tighter than this radius (m). */
+    private static final float GRAND_PRIX_TURN_RADIUS = 600f;
 
     /**
      * Chooses the track to race on. Call before creating the {@link TrackSpline} and anything
@@ -79,9 +79,9 @@ public final class TrackSpline {
             ROAD_INNER = -7.5f;
             ROAD_OUTER = 8.0f;
         } else {
-            LENGTH = ROAD_LENGTH;
-            ROAD_INNER = -ROAD_HALF_WIDTH;
-            ROAD_OUTER = ROAD_HALF_WIDTH;
+            LENGTH = GRAND_PRIX_LENGTH;
+            ROAD_INNER = -GRAND_PRIX_HALF_WIDTH;
+            ROAD_OUTER = GRAND_PRIX_HALF_WIDTH;
             APRON_INNER = ROAD_INNER;
             INNER_WALL = ROAD_INNER - 8f;
         }
@@ -89,7 +89,7 @@ public final class TrackSpline {
 
     public static TrackLayout layout() { return layout; }
     public static boolean isOval() { return layout == TrackLayout.OVAL; }
-    public static boolean isRoadCourse() { return !isOval(); }
+    public static boolean isGrandPrix() { return !isOval(); }
 
     /** Result of projecting a world position onto the track. */
     public static final class TrackPos {
@@ -164,7 +164,7 @@ public final class TrackSpline {
     /** The layout this instance was built for. */
     private final boolean oval;
 
-    // ---- road course: samples every ds metres ----
+    // ---- Grand Prix circuit: samples every ds metres ----
     private int n;
     private float ds = 1f;
     private double[] px, pz;          // centerline
@@ -190,7 +190,7 @@ public final class TrackSpline {
         selectLayout(layout);
         oval = isOval();
         if (oval) buildOval();
-        else buildRoadCourse();
+        else buildGrandPrix();
     }
 
     private void buildOval() {
@@ -312,7 +312,7 @@ public final class TrackSpline {
     }
 
     public boolean inTurn(float s) {
-        if (!oval) return Math.abs(curvature(s)) > 1f / ROAD_TURN_RADIUS;
+        if (!oval) return Math.abs(curvature(s)) > 1f / GRAND_PRIX_TURN_RADIUS;
         return curvature(s) != 0;
     }
 
@@ -366,7 +366,7 @@ public final class TrackSpline {
         return sampled(wallRight, s);
     }
 
-    /** A kerb beside the road at s on the right (d &gt; 0) or left side (road course only). */
+    /** A kerb beside the road at s on the right (d &gt; 0) or left side (Grand Prix circuit only). */
     public boolean kerbAt(float s, boolean right) {
         if (oval) return false;
         s = wrapS(s);
@@ -390,7 +390,7 @@ public final class TrackSpline {
         return d > maxD(s) - margin || d < minD(s) + margin;
     }
 
-    /** Banking angle (radians) at s, smoothly ramped across turn boundaries (0 on the road course). */
+    /** Banking angle (radians) at s, smoothly ramped across turn boundaries (0 on the Grand Prix circuit). */
     public float bank(float s) {
         if (!oval) return 0f;
         s = wrapS(s);
@@ -410,7 +410,7 @@ public final class TrackSpline {
 
     /**
      * Height of the racing surface: on the oval the road banks about its inner edge (apron and
-     * infield flat); the road course is flat across, at the centerline's elevation.
+     * infield flat); the Grand Prix circuit is flat across, at the centerline's elevation.
      */
     public float height(float s, float d) {
         if (!oval) return elevation(s);
@@ -477,16 +477,16 @@ public final class TrackSpline {
         return out;
     }
 
-    // ------------------------------------------------------------------------------ road course
+    // ------------------------------------------------------------------------------ Grand Prix circuit
 
     /**
-     * The road course's height (m above its lowest point) at points along the lap (s from the
+     * The Grand Prix circuit's height (m above its lowest point) at points along the lap (s from the
      * start/finish line): down from the first-turn hairpin into the valley, up the steep climb
      * (~17% at its steepest) and the long straight to the summit (102.2 m), down through the
      * hairpin and the long double left to the lowest point, and back up to the last chicane.
      * Monotone cubic in between, so the summit and the lowest point are exactly these.
      */
-    private static final float[][] ROAD_ELEVATION = {
+    private static final float[][] GRAND_PRIX_ELEVATION = {
             {0f, 34.2f}, {215f, 37.2f}, {780f, 12.2f}, {1140f, 53.2f}, {2240f, 102.2f}, {2360f, 100.2f},
             {2500f, 94.2f}, {2910f, 82.2f}, {3140f, 74.2f}, {3790f, 50.2f}, {4110f, 38.2f}, {4355f, 32.2f},
             {4520f, 27.2f}, {4800f, 12.2f}, {5070f, 0.0f}, {5410f, 4.2f}, {5780f, 14.2f}, {6050f, 23.2f},
@@ -583,10 +583,10 @@ public final class TrackSpline {
         return best;
     }
 
-    private void buildRoadCourse() {
+    private void buildGrandPrix() {
         // ---- centerline: centripetal Catmull-Rom through the control points, scaled to the lap
         // length and resampled every metre ----
-        float[] raw = RoadLayout.POINTS;
+        float[] raw = GrandPrixLayout.POINTS;
         int numCtrl = raw.length / 2;
         double[][] ctrl = new double[numCtrl][];
         for (int i = 0; i < numCtrl; i++) ctrl[i] = new double[]{raw[2 * i], raw[2 * i + 1]};
@@ -639,7 +639,7 @@ public final class TrackSpline {
         buildElevation();
         buildTurns();
         buildGrid();
-        buildRoadWalls();
+        buildGrandPrixWalls();
     }
 
     private float psiAt(int i) {
@@ -648,11 +648,11 @@ public final class TrackSpline {
 
     /** Elevation: monotone cubic (Fritsch-Carlson) through the keys, around the loop. */
     private void buildElevation() {
-        int k = ROAD_ELEVATION.length;
+        int k = GRAND_PRIX_ELEVATION.length;
         float[] ks = new float[k], zs = new float[k];
         for (int i = 0; i < k; i++) {
-            ks[i] = ROAD_ELEVATION[i][0] * (LENGTH / ROAD_LENGTH);
-            zs[i] = ROAD_ELEVATION[i][1];
+            ks[i] = GRAND_PRIX_ELEVATION[i][0] * (LENGTH / GRAND_PRIX_LENGTH);
+            zs[i] = GRAND_PRIX_ELEVATION[i][1];
         }
         float[] h = new float[k], delta = new float[k];
         for (int i = 0; i < k; i++) {
@@ -684,10 +684,10 @@ public final class TrackSpline {
     }
 
     private boolean isTurnSample(int i) {
-        return Math.abs(kappa[i]) > 1f / ROAD_TURN_RADIUS;
+        return Math.abs(kappa[i]) > 1f / GRAND_PRIX_TURN_RADIUS;
     }
 
-    /** Turns: where the curvature is tighter than ROAD_TURN_RADIUS. */
+    /** Turns: where the curvature is tighter than GRAND_PRIX_TURN_RADIUS. */
     private void buildTurns() {
         turnDir = new byte[n];
         toTurn = new float[n];
@@ -748,11 +748,11 @@ public final class TrackSpline {
         return (int) Math.floor(((float) pz[i] - gridZ0) / GRID_CELL) * gridNx + (int) Math.floor(((float) px[i] - gridX0) / GRID_CELL);
     }
 
-    private void buildRoadWalls() {
+    private void buildGrandPrixWalls() {
         // Grass run-off out to a wall (barrier) on each side: wider on the outside of the turns,
         // narrower where the road passes close to another part of the circuit (each side keeps to
         // its half of the gap) and on the inside of a tight turn (never near the turn's center).
-        float half = ROAD_HALF_WIDTH;
+        float half = GRAND_PRIX_HALF_WIDTH;
         float[] cornerK = blurLoop(kappa, 25f);      // the turn around here (+ left)
         wallLeft = new float[n];
         wallRight = new float[n];
@@ -822,6 +822,6 @@ public final class TrackSpline {
         }
         float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
         for (float e : elev) { lo = Math.min(lo, e); hi = Math.max(hi, e); }
-        System.out.printf("Road course: %d samples, %d turns, heights %.1f .. %.1f m%n", n, corners.length, lo, hi);
+        System.out.printf("Grand Prix circuit: %d samples, %d turns, heights %.1f .. %.1f m%n", n, corners.length, lo, hi);
     }
 }

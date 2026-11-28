@@ -21,7 +21,7 @@ import com.jme3.util.mikktspace.MikktspaceTangentGenerator;
 import static com.racingsim.track.TrackSpline.*;
 
 /**
- * Procedurally generates the track. The road course is built by {@link RoadCourseBuilder}; the
+ * Procedurally generates the track. The Grand Prix circuit is built by {@link GrandPrixBuilder}; the
  * rest of this class builds the oval with PBR-textured surfaces (Blender-made textures, see
  * {@code blender/make_textures.py}): asphalt with a rubbered-in racing groove, painted lines,
  * apron, infield grass, concrete walls, an Indianapolis-style pit lane with 33 boxes (see
@@ -72,7 +72,7 @@ public final class TrackBuilder {
     private final GroundShade groundShade;
 
     public BuiltTrack build(PhysicsSpace space) {
-        if (TrackSpline.isRoadCourse()) return new RoadCourseBuilder(this, track, assets).build(space);
+        if (TrackSpline.isGrandPrix()) return new GrandPrixBuilder(this, track, assets).build(space);
         Node root = new Node("Track");
 
         Dual asphalt = new Dual();
@@ -207,7 +207,7 @@ public final class TrackBuilder {
     /** 0 (clean asphalt) .. ~1.1 (heaviest rubber, in the wheel tracks at the apex). */
     private float groove(float s, float d) {
         if (d < ROAD_INNER - 0.01f || d > ROAD_OUTER) return 0f;
-        // 0 on the straights, 1 in the turns (the road course: tighter than ~120 m)
+        // 0 on the straights, 1 in the turns (the Grand Prix circuit: tighter than ~120 m)
         float turn = TrackSpline.isOval() ? track.bank(s) / BANK_ANGLE : FastMath.clamp(Math.abs(track.curvature(s)) * 120f, 0f, 1f);
         float x = Math.abs(d - racingLine.offset(s));
         float core = 1.0f + 0.9f * (1f - turn);                     // half-width of the full-strength band

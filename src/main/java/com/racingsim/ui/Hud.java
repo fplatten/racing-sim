@@ -154,7 +154,7 @@ public final class Hud {
         pitBarBg = rect(bx, by, PIT_BAR_W, 10, new ColorRGBA(1, 1, 1, 0.15f), 0.5f);
         pitBar = rect(bx, by, PIT_BAR_W, 10, PIT_YELLOW, 0.6f);
 
-        // ---- track limits (the road course): where the pit messages go on the oval ----
+        // ---- track limits (the Grand Prix circuit): where the pit messages go on the oval ----
         limitsMsg = text(base * 2.2f, PIT_YELLOW, 0, height * 0.72f);
         limitsSub = text(base * 1.0f, ColorRGBA.White, 0, height * 0.72f - base * 2.6f);
 

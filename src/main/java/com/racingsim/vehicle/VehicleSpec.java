@@ -4,11 +4,11 @@ package com.racingsim.vehicle;
  * Physical parameters of the open-wheel car. Local car frame: +Z forward, +Y up,
  * +X to the car's LEFT. The rigid-body origin is the center of mass.
  * The defaults are the 1995-style Indy car (the oval's car); {@link #formula()} is the 1995-style
- * Formula car (the road course's car). {@link #forTrack()} picks the car for the selected track.
+ * Formula car (the Grand Prix circuit's car). {@link #forTrack()} picks the car for the selected track.
  */
 public final class VehicleSpec {
 
-    /** Which car: the Indy car races the oval, the Formula car the road course. */
+    /** Which car: the Indy car races the oval, the Formula car the Grand Prix circuit. */
     public enum CarType { INDY, FORMULA }
 
     public CarType type = CarType.INDY;
@@ -51,7 +51,7 @@ public final class VehicleSpec {
     /** The tires' peak friction coefficient and how it falls off with load ({@link com.racingsim.physics.TireModel}). */
     public float tireMu = 1.55f;
     public float tireLoadSensitivity = 0.07f;
-    /** The most the brakes manage (m/s^2): the road course AI plans its braking with it. */
+    /** The most the brakes manage (m/s^2): the Grand Prix circuit AI plans its braking with it. */
     public float maxBrakeDecel = 36f;
 
     // ---- Aero: drag and downforce areas (Cd A, Cl A in m^2) from minimum to maximum wing ----
@@ -79,12 +79,12 @@ public final class VehicleSpec {
     public float reverseRatio = 2.9f;
     /** Geared like a 1995 Indy car: the engine stays in its power band (11,000-12,000 rpm) all the
      *  way round (3.2 left the turns at ~9,000 rpm, 20% down on power); the limiter (12,300 rpm)
-     *  is ~243 mph in a tow. On a road course it runs {@link #roadFinalDrive} ({@link #forTrack}).
+     *  is ~243 mph in a tow. On a Grand Prix circuit it runs {@link #grandPrixFinalDrive} ({@link #forTrack}).
      *  Tuning: {@code -DfinalDrive=}. */
     public float finalDrive = 3.55f;
-    /** Final drive on a road course: shorter, for the slow turns and the climb up the long
+    /** Final drive on a Grand Prix circuit: shorter, for the slow turns and the climb up the long
      *  straight (~205 mph on the limiter instead of ~243). */
-    public float roadFinalDrive = 4.2f;
+    public float grandPrixFinalDrive = 4.2f;
     public float drivetrainEfficiency = 0.92f;
     public float shiftTime = 0.06f;
     public float autoUpshiftRpm = 11800f;
@@ -135,16 +135,16 @@ public final class VehicleSpec {
         // ~700 hp at 12,000 rpm; peak power in top gear at 215 mph, the limiter ~220 mph in a tow
         s.torqueNm = new float[]{208, 237, 322, 378, 421, 445, 445, 416, 378};
         s.finalDrive = 3.92f;
-        s.roadFinalDrive = 3.92f;
+        s.grandPrixFinalDrive = 3.92f;
         return s;
     }
 
-    /** The car raced on the selected track: the Formula car on the road course, the Indy car on
+    /** The car raced on the selected track: the Formula car on the Grand Prix circuit, the Indy car on
      *  the oval. Tuning: {@code -Dcar=indy|f1} (gradle {@code -Pcar=}) races that car anywhere. */
     public static CarType selectedType() {
         String key = System.getProperty("car");
         if (key == null || key.isBlank()) {
-            return com.racingsim.track.TrackSpline.isRoadCourse() ? CarType.FORMULA : CarType.INDY;
+            return com.racingsim.track.TrackSpline.isGrandPrix() ? CarType.FORMULA : CarType.INDY;
         }
         return key.trim().equalsIgnoreCase("indy") ? CarType.INDY : CarType.FORMULA;
     }
@@ -152,7 +152,7 @@ public final class VehicleSpec {
     /** The car for the selected track ({@link #selectedType}) with that track's gearing. */
     public static VehicleSpec forTrack() {
         VehicleSpec s = selectedType() == CarType.FORMULA ? formula() : indy();
-        if (com.racingsim.track.TrackSpline.isRoadCourse()) s.finalDrive = s.roadFinalDrive;
+        if (com.racingsim.track.TrackSpline.isGrandPrix()) s.finalDrive = s.grandPrixFinalDrive;
         s.finalDrive = tuning("finalDrive", s.finalDrive);
         return s;
     }

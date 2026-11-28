@@ -1,7 +1,7 @@
 """Races a trained policy (policy.json from train_ppo.py) as an ordinary bot: standard library only,
 so it runs against `./gradlew botRace`, the Java game and the Unreal game alike.
 
-    python tools/train/policy_bot.py tools/train/runs/ppo-road-<time>/policy.json [--port 4510] [--name Neural]
+    python tools/train/policy_bot.py tools/train/runs/ppo-grandprix-<time>/policy.json [--port 4510] [--name Neural]
 """
 import json
 import math
@@ -46,6 +46,8 @@ class PolicyBot(Bot):
             print(f"lap {ev['lap']}: {ev['lapTime']:.2f}s  P{ev['position']}", flush=True)
         elif ev["event"] == "recovered":
             print("crashed: towed back", flush=True)
+        elif ev["event"] == "trackLimits":
+            print(f"track limits at s={ev['s']} (#{ev['count']})", flush=True)
 
     def on_finish(self, result):
         for c in result["order"]:

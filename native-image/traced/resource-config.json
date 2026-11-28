@@ -1,7 +1,7 @@
 {
   "resources":{
   "includes":[{
-    "pattern":"\\QAI/road.properties\\E"
+    "pattern":"\\QAI/grandprix.properties\\E"
   }, {
     "pattern":"\\QAI/oval.properties\\E"
   }, {

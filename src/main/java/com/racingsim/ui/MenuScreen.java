@@ -13,8 +13,8 @@ import com.jme3.scene.shape.Quad;
 import com.racingsim.track.TrackLayout;
 
 /**
- * Opening screen drawn over the live 3D scene: the track (OVAL / ROAD: changing it rebuilds the
- * world, see RaceApp), race length (5 / 10 laps on the oval, 3 / 5 on the road course), number of opponents
+ * Opening screen drawn over the live 3D scene: the track (OVAL / GRAND PRIX: changing it rebuilds the
+ * world, see RaceApp), race length (5 / 10 laps on the oval, 3 / 5 on the Grand Prix circuit), number of opponents
  * (1..32, i.e. a field of up to 33 cars), the player's starting position (P1 .. last) and the
  * number of mandatory pit stops (0..3, the oval only) every car must make, and the downforce (wing) setting of the
  * player's car on a slider from minimum downforce (max speed) to maximum downforce (max control).
@@ -23,8 +23,8 @@ import com.racingsim.track.TrackLayout;
 public final class MenuScreen {
 
     public static final int[] RACE_LENGTHS = {5, 10};
-    /** The road course's laps are almost three times as long as the oval's. */
-    public static final int[] ROAD_RACE_LENGTHS = {3, 5};
+    /** The Grand Prix circuit's laps are almost three times as long as the oval's. */
+    public static final int[] GRAND_PRIX_RACE_LENGTHS = {3, 5};
     public static final int MIN_OPPONENTS = 1, MAX_OPPONENTS = 32;
     public static final int MAX_PIT_STOPS = 3;
     /** Downforce slider: 0 = minimum downforce (max speed) .. DOWNFORCE_STEPS = maximum (max control). */
@@ -111,7 +111,7 @@ public final class MenuScreen {
     public Node getNode() { return root; }
 
     public int selectedLaps() {
-        return customLaps > 0 ? customLaps : (track == TrackLayout.OVAL ? RACE_LENGTHS : ROAD_RACE_LENGTHS)[lapIndex];
+        return customLaps > 0 ? customLaps : (track == TrackLayout.OVAL ? RACE_LENGTHS : GRAND_PRIX_RACE_LENGTHS)[lapIndex];
     }
 
     /** The track chosen on the TRACK row. */
@@ -161,7 +161,7 @@ public final class MenuScreen {
     public boolean change(int delta) {
         switch (row) {
             case TRACK_ROW -> {
-                // the other track starts on its own wing; the road course has no pit lane
+                // the other track starts on its own wing; the Grand Prix circuit has no pit lane
                 track = track.next();
                 downforce = track.defaultDownforce();
                 customLaps = -1;
@@ -186,7 +186,7 @@ public final class MenuScreen {
     private void refresh() {
         boolean oval = track == TrackLayout.OVAL;
         setCentered(subtitle, oval ? "2.5-mile oval  -  open-wheel cars  -  rolling start, three abreast"
-                : "4.352-mile road course  -  102 m of hills  -  standing start");
+                : "4.352-mile Grand Prix circuit  -  102 m of hills  -  standing start");
         setCentered(trackHint, oval ? "Pit stops: stop in your yellow box (pit lane off turn 4) and stay put for the 8 s countdown."
                 : "Standing start: wait on the grid until all five red lights go out, then go.");
         String[] values = {

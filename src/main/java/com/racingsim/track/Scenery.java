@@ -27,7 +27,7 @@ import static com.racingsim.track.TrackSpline.*;
  * along both straights, the timing tower, hospitality tents, light towers and a few hundred
  * trees. Props are merged per material to keep the draw-call count low.
  * <p>
- * Round the road course (port of the Unreal version's Track/Scenery.cpp): stands opposite the
+ * Round the Grand Prix circuit (port of the Unreal version's Track/Scenery.cpp): stands opposite the
  * paddock, round the first-turn hairpin, beside the valley sweep and at the last chicane, the
  * timing tower and hospitality tents on the left of the grid, and woods on the hills; everything
  * stands on the {@link Terrain}.
@@ -40,11 +40,11 @@ public final class Scenery {
             new ColorRGBA(0.86f, 0.88f, 0.80f, 1f), new ColorRGBA(0.70f, 0.80f, 0.76f, 1f), new ColorRGBA(0.98f, 0.94f, 0.70f, 1f)};
     /** Trees are batched per square cell of this size (m) so off-screen woods are culled. */
     private static final float TREE_CELL = 250f;
-    /** Road course: cells of trees further than this (m) are not drawn (the hills' canopy color takes over). */
+    /** Grand Prix circuit: cells of trees further than this (m) are not drawn (the hills' canopy color takes over). */
     private static final float TREE_CULL_DISTANCE = 1200f, TREE_SHADOW_DISTANCE = 200f;
-    /** Road course: only trees this close (m) beyond the barriers cast shadows (the forest's would cost too much). */
+    /** Grand Prix circuit: only trees this close (m) beyond the barriers cast shadows (the forest's would cost too much). */
     private static final float TREE_SHADOW_REACH = 80f;
-    /** Whether the trees being planted go into shadow-casting cells (the road course's near trees). */
+    /** Whether the trees being planted go into shadow-casting cells (the Grand Prix circuit's near trees). */
     private boolean castingCells;
     /** Distant tree lines: offsets from the centerline (m) and heights. */
     private static final float NEAR_TREELINE_D = 330f, NEAR_TREELINE_H = 22f;
@@ -55,14 +55,14 @@ public final class Scenery {
     private final Map<String, Material> materials = new HashMap<>();
     private final Random rnd = new Random(1990);
     private final List<Vector3f> occupied = new ArrayList<>();
-    /** The road course's hills (null round the oval: flat ground). */
+    /** The Grand Prix circuit's hills (null round the oval: flat ground). */
     private final Terrain terrain;
 
     public Scenery(AssetManager assets, TrackSpline track) {
         this(assets, track, null);
     }
 
-    /** @param terrain the land the props stand on (the road course), or null for flat ground */
+    /** @param terrain the land the props stand on (the Grand Prix circuit), or null for flat ground */
     public Scenery(AssetManager assets, TrackSpline track, Terrain terrain) {
         this.assets = assets;
         this.track = track;
@@ -70,7 +70,7 @@ public final class Scenery {
         createMaterials();
     }
 
-    /** Height (m) for a prop at a world position: 0 round the oval, the land round the road course. */
+    /** Height (m) for a prop at a world position: 0 round the oval, the land round the Grand Prix circuit. */
     private float groundAt(Vector3f p) {
         return terrain == null ? 0f : terrain.height(p.x, p.z) - 0.1f;
     }
@@ -184,7 +184,7 @@ public final class Scenery {
     }
 
     public Node build() {
-        if (TrackSpline.isRoadCourse()) return buildRoadCourse();
+        if (TrackSpline.isGrandPrix()) return buildGrandPrix();
         Node root = new Node("Scenery");
         Node stands = new Node("Stands");
         Node trees = new Node("Trees");
@@ -243,13 +243,13 @@ public final class Scenery {
         root.attachChild(trees);
     }
 
-    // ------------------------------------------------------------------ the road course
+    // ------------------------------------------------------------------ the Grand Prix circuit
     /**
      * Stands along the start / finish straight and round the first-turn hairpin, the paddock and
      * timing tower on the left of the grid, stands beside the valley sweep and at the last chicane,
      * and forest everywhere else. (No distant tree lines: the terrain turns to forest canopy.)
      */
-    private Node buildRoadCourse() {
+    private Node buildGrandPrix() {
         Node root = new Node("Scenery");
         Node stands = new Node("Stands");
         Node trees = new Node("Trees");
@@ -444,7 +444,7 @@ public final class Scenery {
     }
 
     /**
-     * A cell of the road course's woods: not drawn beyond {@code distance} from the camera, and
+     * A cell of the Grand Prix circuit's woods: not drawn beyond {@code distance} from the camera, and
      * casting shadows only within {@link #TREE_SHADOW_DISTANCE} (the shadow maps reach ~220 m; with
      * the low sun, every tree on the hills would otherwise be drawn into them). Decided as the main
      * camera culls the scene, before the shadow renderer collects its casters for the frame.

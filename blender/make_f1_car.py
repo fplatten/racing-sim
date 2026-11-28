@@ -1,5 +1,5 @@
 """
-Builds the game's 1995-style open-wheel Formula car (the road course's car) in Blender and exports
+Builds the game's 1995-style open-wheel Formula car (the Grand Prix circuit's car) in Blender and exports
 it to src/main/resources/Models/Car:
 
   f1car.glb            body (one object per part, material slots named for the game)

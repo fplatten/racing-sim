@@ -200,7 +200,7 @@ public abstract class Bot {
         public final double[][] samples;
 
         Track(Map<String, Object> m) {
-            layout = Json.str(m, "layout", "road");
+            layout = Json.str(m, "layout", "grandprix");
             length = Json.num(m, "length", 1);
             step = Json.num(m, "step", 5);
             List<Object> rows = (List<Object>) m.get("samples");

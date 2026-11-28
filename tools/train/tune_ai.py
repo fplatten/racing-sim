@@ -2,8 +2,8 @@
 headless races and a separable CMA-ES (standard library only: no numpy / cma needed).
 
     ./gradlew evalArgs                      # once: compiles the headless race, writes build/eval.args
-    python tools/train/tune_ai.py --track road --generations 25 --workers 10
-    python tools/train/tune_ai.py --track road --evaluate src/main/resources/AI/road.properties --seeds 100-109
+    python tools/train/tune_ai.py --track grandprix --generations 25 --workers 10
+    python tools/train/tune_ai.py --track grandprix --evaluate src/main/resources/AI/grandprix.properties --seeds 100-109
 
 Each candidate is raced on the same few seeds (driver mixes) in a full field (14 cars, 2 laps, a
 standing start from the grid); its cost is the field's average best lap plus penalties for contacts,
@@ -24,7 +24,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 # name: (default, low, high). Defaults are the values in the code (AIDriver / SpeedProfile / VehicleSpec).
 PARAMS = {
-    "road": {
+    "grandprix": {
         "aiGrip": (1.50, 1.35, 1.75),        # the lowest grip a driver plans its corner speeds with
         "aiGripSpread": (0.10, 0.03, 0.16),  # range above it across the field
         "aiBrakeGrip": (0.82, 0.68, 0.96),   # share of the grip the braking points plan on
@@ -43,7 +43,7 @@ PARAMS = {
         "aiLatDamp": (0.006, 0.002, 0.012),
     },
 }
-PARAMS["oval"] = {k: v for k, v in PARAMS["road"].items() if k not in ("aiLateBrake", "aiOutbrake", "aiBrakeGrip")}
+PARAMS["oval"] = {k: v for k, v in PARAMS["grandprix"].items() if k not in ("aiLateBrake", "aiOutbrake", "aiBrakeGrip")}
 PARAMS["oval"]["aiGrip"] = (1.22, 1.10, 1.40)
 
 WEIGHTS = dict(contacts=4.0, recoveries=15.0, passesAborted=0.6, passesDone=-1.0, emergencyMoves=2.0, unfinished=30.0)
@@ -79,7 +79,7 @@ def race(track, params, seed, cars, laps, tag, workdir):
             f.write(f"{k}={v:.6g}\n")
     cmd = ["java", "@" + ARGS_FILE, f"-Dtrack={track}", f"-DaiParams={prop}",
            f"-Dseed={seed}", f"-Dresults={res}", "com.racingsim.HeadlessSimCheck",
-           str(140 * laps + 120), "-", str(cars), "ai", str(laps), "0", "0.8" if track == "road" else "0"]
+           str(140 * laps + 120), "-", str(cars), "ai", str(laps), "0", "0.8" if track == "grandprix" else "0"]
     for attempt in range(3):   # (a JVM now and then fails to start when many start at once)
         try:
             log = os.path.join(workdir, f"{tag}.log")
@@ -183,7 +183,7 @@ def seeds_arg(s):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--track", default="road", choices=list(PARAMS))
+    ap.add_argument("--track", default="grandprix", choices=list(PARAMS))
     ap.add_argument("--generations", type=int, default=25)
     ap.add_argument("--popsize", type=int, default=12)
     ap.add_argument("--sigma", type=float, default=0.18)

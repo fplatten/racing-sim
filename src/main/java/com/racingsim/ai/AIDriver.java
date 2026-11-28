@@ -29,7 +29,7 @@ import java.util.List;
  *       light wing).</li>
  *   <li>Also: keeping clear of cars alongside, a little more room for the human player, the
  *       rolling-start formation and pit stops.</li>
- *   <li>On the road course the same race craft with the turns' own directions (the inside of a
+ *   <li>On the Grand Prix circuit the same race craft with the turns' own directions (the inside of a
  *       right-hander is the right), braking zones ahead of the turns (a pass is made on the
  *       brakes, down the inside), the speed profile of the lane in use when off the racing line,
  *       and a standing start.</li>
@@ -37,9 +37,9 @@ import java.util.List;
  */
 public final class AIDriver {
 
-    /** Road course: how far ahead (s) the speed target looks, per m/s: the brakes are applied a
+    /** Grand Prix circuit: how far ahead (s) the speed target looks, per m/s: the brakes are applied a
      *  moment before the braking curve is reached rather than chasing it. */
-    private static final float ROAD_SPEED_LEAD = 0.2f;
+    private static final float GRAND_PRIX_SPEED_LEAD = 0.2f;
     private static final float CAR_WIDTH_CLEARANCE = 2.9f;
     private static final float PASS_OFFSET = 3.6f;
     /** Lateral distance below which a car ahead is considered "in our lane" (2 m wide cars). */
@@ -63,7 +63,7 @@ public final class AIDriver {
     private final float dMin, dMax;
     private final RacingLine line;
     private SpeedProfile profile;
-    /** Road course: the same profile braking later, for a pass down the inside into a turn. */
+    /** Grand Prix circuit: the same profile braking later, for a pass down the inside into a turn. */
     private SpeedProfile lateProfile;
     private final float aggression;
 
@@ -73,7 +73,7 @@ public final class AIDriver {
     private boolean passFromDraft;
     /** The "pass" is an avoiding move (emergency swerve), not an overtake. */
     private boolean emergencyMove;
-    /** Road course: on the inside of the car being passed, braking later than it into the turn. */
+    /** Grand Prix circuit: on the inside of the car being passed, braking later than it into the turn. */
     private boolean outbraking, outbrakeCounted;
     private float passCooldown;
     private float passStall;
@@ -85,7 +85,7 @@ public final class AIDriver {
     private final float stallLimit;     // give a pass up when gaining less than this (m/s)
     private final float runGap;         // how close (m) a draft run closes up
     private final boolean turnPasser;   // veterans: passes in the chutes and turns, side by side through a turn
-    private final float outbrakeReach;  // road course: down the inside, how far back (m) a pass may still go for the brakes
+    private final float outbrakeReach;  // Grand Prix circuit: down the inside, how far back (m) a pass may still go for the brakes
     private float topSpeed = 90f;       // flat out at this wing level, no tow (m/s)
     private float passLane;
     private float laneD;
@@ -97,7 +97,7 @@ public final class AIDriver {
     private static final float NO_PASSING_TIME = 14f;
     /** A standing start: no passing moves for the first few seconds (cars hold their grid lane
      *  until they can merge, and follow the car ahead). */
-    private static final float ROAD_NO_PASSING_TIME = 4f;
+    private static final float GRAND_PRIX_NO_PASSING_TIME = 4f;
     /** End of turn 2 relative to the start/finish line (where the opening-lap formation ends). */
     private static final float TURN2_EXIT_REL = com.racingsim.track.TrackSpline.STRAIGHT / 2
             + 2 * com.racingsim.track.TrackSpline.TURN + com.racingsim.track.TrackSpline.CHUTE + 40f;
@@ -133,7 +133,7 @@ public final class AIDriver {
     private final float ROOM_CLOSING = tuning("aiRoomClose", 3f);
     /** Corner speed given up per unit of draft factor (dirty air). */
     private final float DIRTY_AIR_SLOWDOWN = tuning("aiDirtyAir", 0.08f);
-    /** Road course, a pass down the inside on the brakes: the share of the grip the late braking
+    /** Grand Prix circuit, a pass down the inside on the brakes: the share of the grip the late braking
      *  plans on (the usual braking points plan on 0.82, {@code -DaiBrakeGrip=}), and how far behind
      *  (m, centre to centre) the passer may be as the braking zone arrives and still go for it:
      *  + 6 m x aggression (the usual following distance is 9-12 m). Tuning: {@code -DaiLateBrake=},
@@ -153,7 +153,7 @@ public final class AIDriver {
         this.line = line;
         this.profile = profile;
         this.aggression = FastMath.clamp(aggression, 0f, 1f);
-        lateProfile = TrackSpline.isRoadCourse() ? profile.withBrakeGrip(car.getPhysics().getAeroModel(), LATE_BRAKE_GRIP) : profile;
+        lateProfile = TrackSpline.isGrandPrix() ? profile.withBrakeGrip(car.getPhysics().getAeroModel(), LATE_BRAKE_GRIP) : profile;
         topSpeed = flatOutSpeed();
         // the lanes a car may use: the oval's road edges keep a car's width off the apron and the wall
         if (TrackSpline.isOval()) {
@@ -196,9 +196,9 @@ public final class AIDriver {
 
     /** Wing level (0..steps) this driver runs: rookies want a stable car, veterans a fast one. */
     public int preferredWing(int steps, int jitter) {
-        // road course: downforce is lap time everywhere but the long straight, so everyone runs a
+        // Grand Prix circuit: downforce is lap time everywhere but the long straight, so everyone runs a
         // lot of it: rookies all of it (10), veterans trim a little off for the straights (8-9)
-        if (TrackSpline.isRoadCourse()) return Math.clamp(Math.round((1f - 0.15f * aggression) * steps) + Math.min(jitter, 0), 0, steps);
+        if (TrackSpline.isGrandPrix()) return Math.clamp(Math.round((1f - 0.15f * aggression) * steps) + Math.min(jitter, 0), 0, steps);
         // rookies run more wing (stable, slower), veterans less (fast, loose): 5 .. 1 of 10, +-1. (A
         // rookie on 8-9 was ~1.5 s a lap off the pace: a full field swarmed them, three wide.)
         return Math.clamp(Math.round((0.5f - 0.4f * aggression) * steps) + jitter, 0, steps);
@@ -210,7 +210,7 @@ public final class AIDriver {
     }
 
     /**
-     * For passing: in a turn worth racing for. A road course's flat-out kinks and fast sweeps are
+     * For passing: in a turn worth racing for. A Grand Prix circuit's flat-out kinks and fast sweeps are
      * not: only where the road bends and the speed profile is under this car's flat-out speed (the
      * racing line runs straight through a kink in the road edges).
      */
@@ -219,7 +219,7 @@ public final class AIDriver {
         return Math.abs(track.curvature(s)) > 1f / 250f && profile.at(s) < 0.97f * topSpeed;
     }
 
-    /** Direction (+1 left, -1 right) of the turn a pass is racing for: on a road course the one at
+    /** Direction (+1 left, -1 right) of the turn a pass is racing for: on a Grand Prix circuit the one at
      *  the next braking zone (not a kink on the way there). */
     private float passTurnDirection(float s) {
         if (TrackSpline.isOval() || passTurn(s)) return track.turnDirection(s);
@@ -240,12 +240,12 @@ public final class AIDriver {
 
     private float cachedBrakeS = -1f, cachedBrakeDist;
 
-    /** For passing: the distance to the next turn (a road course: to the next braking zone). */
+    /** For passing: the distance to the next turn (a Grand Prix circuit: to the next braking zone). */
     private float passTurnDist(float s) {
         if (TrackSpline.isOval()) return track.distanceToNextTurn(s);
         if (passTurn(s)) return 0f;
         if (s == cachedBrakeS) return cachedBrakeDist;
-        // road course: the next braking zone (where this car has to slow down noticeably)
+        // Grand Prix circuit: the next braking zone (where this car has to slow down noticeably)
         float v = Math.max(car.getPhysics().getForwardSpeed(), profile.at(s));
         cachedBrakeS = s;
         cachedBrakeDist = 1500f;
@@ -258,8 +258,8 @@ public final class AIDriver {
         return cachedBrakeDist;
     }
 
-    /** "The turn is near": 80 m on the oval (lifting, at most a dab of the brakes); on a road
-     *  course the distance is to the braking zone already. */
+    /** "The turn is near": 80 m on the oval (lifting, at most a dab of the brakes); on the Grand
+     *  Prix circuit the distance is to the braking zone already. */
     private float turnApproach(float v) {
         return TrackSpline.isOval() ? 80f : 60f;
     }
@@ -275,7 +275,7 @@ public final class AIDriver {
     public void setDownforceLevel(float level) {
         car.getPhysics().getAeroModel().setDownforceLevel(level);
         profile = profile.withAero(car.getPhysics().getAeroModel());
-        if (TrackSpline.isRoadCourse()) lateProfile = profile.withBrakeGrip(car.getPhysics().getAeroModel(), LATE_BRAKE_GRIP);
+        if (TrackSpline.isGrandPrix()) lateProfile = profile.withBrakeGrip(car.getPhysics().getAeroModel(), LATE_BRAKE_GRIP);
         topSpeed = flatOutSpeed();
     }
     public boolean isPassing() { return passTarget != null; }
@@ -301,7 +301,7 @@ public final class AIDriver {
         public int passesDone, draftPassesDone;
         public int passesAborted, emergencyMoves;
         public int abortStall, abortLate, abortYield, abortBlocked;
-        // road course: passes that went down the inside on the brakes, and how many of them stuck
+        // Grand Prix circuit: passes that went down the inside on the brakes, and how many of them stuck
         public int outbrakeStarts, outbrakesDone;
         public double closingAtStart;
         // why the off-line ticks were off the line
@@ -321,8 +321,8 @@ public final class AIDriver {
         gridLane = car.trackD();
         // a standing start has no formation: everyone races from the green, merging into line as
         // soon as there is room
-        formationDone = TrackSpline.isRoadCourse();
-        readyToRelease = TrackSpline.isRoadCourse();
+        formationDone = TrackSpline.isGrandPrix();
+        readyToRelease = TrackSpline.isGrandPrix();
         mergeHold = false;
     }
 
@@ -447,7 +447,7 @@ public final class AIDriver {
         raceTime += dt;
         passCooldown = Math.max(0f, passCooldown - dt);
         boolean passingAllowed = formationDone && !mergeHold
-                && raceTime > (TrackSpline.isOval() ? NO_PASSING_TIME : ROAD_NO_PASSING_TIME) && passCooldown <= 0f;
+                && raceTime > (TrackSpline.isOval() ? NO_PASSING_TIME : GRAND_PRIX_NO_PASSING_TIME) && passCooldown <= 0f;
         boolean inTurn = track.inTurn(s);
         boolean passTurn = passTurn(s);
         Car draftRunTarget = null;
@@ -480,8 +480,8 @@ public final class AIDriver {
             boolean room = passDistance < roomLeft;
             float lane = room && !hasCompany(blocker, field) ? choosePassLane(blocker, field) : Float.NaN;
             boolean outbrakeMove = false;
-            if (TrackSpline.isRoadCourse() && !passTurn) {
-                // Road course. With the braking zone about 1.5 s ahead and close behind: down the
+            if (TrackSpline.isGrandPrix() && !passTurn) {
+                // Grand Prix circuit. With the braking zone about 1.5 s ahead and close behind: down the
                 // inside, to brake later than the car ahead (no tow or speed advantage needed).
                 // Otherwise no pass is started in the braking zone itself (the car ahead is already
                 // slowing for it).
@@ -539,8 +539,8 @@ public final class AIDriver {
             // veteran keeps a pass going in a turn at all)
             boolean turnAhead = !passTurn && passTurnDist(s) < turnApproach(v);
             boolean tooLate = !emergencyMove && ds > 4f && (turnAhead || (passTurn && !turnPasser));
-            if (TrackSpline.isRoadCourse()) {
-                // road course: a pass is made on the brakes. On the inside, close enough as the braking
+            if (TrackSpline.isGrandPrix()) {
+                // Grand Prix circuit: a pass is made on the brakes. On the inside, close enough as the braking
                 // zone arrives (a veteran from further back), brake later than the car being passed
                 // and draw alongside before the turn-in; on the outside, be ahead. In the turn itself
                 // only a veteran keeps a pass going that is not yet ahead.
@@ -718,12 +718,12 @@ public final class AIDriver {
 
         // ---------------- speed control ----------------
         float vTarget = profile.at(s + 4f);
-        if (TrackSpline.isRoadCourse()) {
+        if (TrackSpline.isGrandPrix()) {
             // look a little further ahead for the braking points; off the racing line (passing,
             // defending, side by side) the turn is tighter, so slower
             // (going down the inside on the brakes: the later braking points)
             SpeedProfile p = outbraking && passTarget != null ? lateProfile : profile;
-            float ahead = s + 4f + ROAD_SPEED_LEAD * Math.max(v, 0f);
+            float ahead = s + 4f + GRAND_PRIX_SPEED_LEAD * Math.max(v, 0f);
             vTarget = p.at(ahead);
             if (laneWeight > 0.05f) {
                 vTarget = FastMath.interpolateLinear(Math.min(1f, laneWeight), vTarget, Math.min(vTarget, p.laneAt(ahead, laneD)));
@@ -844,7 +844,7 @@ public final class AIDriver {
             brake = 0f;
         } else {
             throttle = 0f;
-            // (a road course's braking zones want the brakes on firmly at once)
+            // (a Grand Prix circuit's braking zones want the brakes on firmly at once)
             brake = FastMath.clamp(-err * (TrackSpline.isOval() ? 0.12f : 0.3f), 0f, 1f);
             // never hold the brake hard at a standstill: that engages reverse
             if (Math.abs(v) < 1.5f) brake = Math.min(brake, HOLD_BRAKE);

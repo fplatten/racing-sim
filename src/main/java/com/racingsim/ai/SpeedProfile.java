@@ -8,7 +8,7 @@ import com.racingsim.vehicle.VehicleSpec;
 /**
  * Pre-computed target speed along the racing line: the maximum steady-state cornering
  * speed on a banked turn with aerodynamic downforce, followed by a backward braking pass
- * so the AI starts slowing down before corner entry. On the road course the braking pass works
+ * so the AI starts slowing down before corner entry. On the Grand Prix circuit the braking pass works
  * out each braking point from the grip (with downforce), what the turn already asks of the tires
  * and the slope; it also keeps speed profiles for fixed lanes off the line ({@link #laneAt}).
  */
@@ -16,10 +16,10 @@ public final class SpeedProfile {
 
     private static final float RESOLUTION = 2f;
     private static final float MAX_SPEED = 150f;
-    /** Road course braking: how much of the grip the AI plans to use (tuning: {@code -DaiBrakeGrip=});
+    /** Grand Prix circuit braking: how much of the grip the AI plans to use (tuning: {@code -DaiBrakeGrip=});
      *  the brakes' own limit is {@link VehicleSpec#maxBrakeDecel}. */
     private static float brakeConfidence() { return AiParams.get("aiBrakeGrip", 0.82f); }
-    /** Road course lanes at d = -5, -2.5, 0, 2.5, 5. */
+    /** Grand Prix circuit lanes at d = -5, -2.5, 0, 2.5, 5. */
     private static final int NUM_LANES = 5;
     private static final float LANE_SPACING = 2.5f;
 
@@ -40,7 +40,7 @@ public final class SpeedProfile {
     }
 
     /**
-     * @param brakeGrip road course: how much of the grip the braking points plan on (usually
+     * @param brakeGrip Grand Prix circuit: how much of the grip the braking points plan on (usually
      *                  {@code -DaiBrakeGrip=}, 0.82; more for a late-braking pass)
      */
     public SpeedProfile(TrackSpline track, RacingLine line, VehicleSpec spec, AeroModel aero,
@@ -56,11 +56,11 @@ public final class SpeedProfile {
         float m = spec.mass;
         float k = 0.5f * AeroModel.AIR_DENSITY * aero.liftArea;
         if (!TrackSpline.isOval()) {
-            buildRoad(speeds, x -> line.pathCurvature((float) x), k);
+            buildGrandPrix(speeds, x -> line.pathCurvature((float) x), k);
             laneSpeeds = new float[NUM_LANES][n];
             for (int l = 0; l < NUM_LANES; l++) {
                 float d = (l - NUM_LANES / 2) * LANE_SPACING;
-                buildRoad(laneSpeeds[l], x -> {
+                buildGrandPrix(laneSpeeds[l], x -> {
                     float kc = track.curvature((float) x);
                     return kc / Math.max(1f + kc * d, 0.1f);
                 }, k);
@@ -84,12 +84,12 @@ public final class SpeedProfile {
     }
 
     /**
-     * Road course: corner speeds for the curvatures, then backwards from every corner: how fast
+     * Grand Prix circuit: corner speeds for the curvatures, then backwards from every corner: how fast
      * the car can arrive and still slow down in time. The braking grip grows with downforce, but
      * whatever the turn already asks of the tires is not available for braking (friction circle),
      * and braking downhill takes longer (the runs downhill into the valley and the hairpins).
      */
-    private void buildRoad(float[] out, java.util.function.DoubleUnaryOperator curvatureAt, float k) {
+    private void buildGrandPrix(float[] out, java.util.function.DoubleUnaryOperator curvatureAt, float k) {
         int n = out.length;
         float m = spec.mass, g = 9.81f;
         float[] kabs = new float[n];
@@ -113,7 +113,7 @@ public final class SpeedProfile {
         }
     }
 
-    /** Road course: the speed for a fixed lane (constant d) rather than the racing line. */
+    /** Grand Prix circuit: the speed for a fixed lane (constant d) rather than the racing line. */
     public float laneAt(float s, float d) {
         if (laneSpeeds == null) return at(s);
         float x = FastMath.clamp(d / LANE_SPACING + NUM_LANES / 2, 0f, NUM_LANES - 1.001f);
@@ -134,7 +134,7 @@ public final class SpeedProfile {
         return new SpeedProfile(track, line, spec, aero, gripFactor, brakingDecel, brakeGrip);
     }
 
-    /** The same profile braking on {@code brakeGrip} of the grip (a road course's late-braking pass). */
+    /** The same profile braking on {@code brakeGrip} of the grip (a Grand Prix circuit's late-braking pass). */
     public SpeedProfile withBrakeGrip(AeroModel aero, float brakeGrip) {
         return new SpeedProfile(track, line, spec, aero, gripFactor, brakingDecel, brakeGrip);
     }

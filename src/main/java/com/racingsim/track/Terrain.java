@@ -4,8 +4,8 @@ import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 
 /**
- * The wooded hills around the road course (port of the Unreal version's terrain in
- * Track/RoadCourse.cpp): land heights on a square grid, built by {@link RoadCourseBuilder}, so the
+ * The wooded hills around the Grand Prix circuit (port of the Unreal version's terrain in
+ * Track/GrandPrix.cpp): land heights on a square grid, built by {@link GrandPrixBuilder}, so the
  * scenery can stand its trees and grandstands on the ground ({@link #height}).
  * <p>
  * The land meets each barrier at the track's height, then eases toward the lie of the land (the
@@ -59,7 +59,7 @@ public final class Terrain {
         return tp.d >= 0f ? tp.d - track.maxD(tp.s) : track.minD(tp.s) - tp.d;
     }
 
-    /** Builds the heights around the track (the road course). */
+    /** Builds the heights around the track (the Grand Prix circuit). */
     static Terrain build(TrackSpline track) {
         float minX = Float.MAX_VALUE, maxX = -minX, minZ = minX, maxZ = -minX;
         int coarseN = (int) (TrackSpline.LENGTH / 25f);

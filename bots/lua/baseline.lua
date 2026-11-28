@@ -4,8 +4,8 @@ package.path = (arg and arg[0] and arg[0]:match("(.*[/\\])") or "") .. "?.lua;" 
 local sdk = require("racingsim_bot")
 
 local GRIP_USE = 0.85                              -- share of the tires' grip planned on
-local AERO_GRIP = { road = 0.0025, oval = 0.0010 } -- cornering grip per (m/s)^2 of downforce
-local BRAKE_DECEL = { road = 16.0, oval = 9.0 }    -- m/s^2 planned under braking
+local AERO_GRIP = { grandprix = 0.0025, oval = 0.0010 } -- cornering grip per (m/s)^2 of downforce
+local BRAKE_DECEL = { grandprix = 16.0, oval = 9.0 }    -- m/s^2 planned under braking
 local LOOK_BASE, LOOK_PER_SPEED = 8.0, 0.35        -- steering look-ahead (m, + per m/s)
 local STEER_GAIN, YAW_DAMP = 2.2, 0.25
 local PASS_OFFSET, SPEED_MARGIN = 3.2, 0.5
@@ -33,7 +33,7 @@ local lane = 0.0
 
 function bot.on_tick(st)
   local car, ahead = st.car, st.ahead
-  local layout = bot.track and bot.track.layout or "road"
+  local layout = bot.track and bot.track.layout or "grandprix"
   local v = math.max(car.speed, 1.0)
   local s, d = car.s, car.d
 

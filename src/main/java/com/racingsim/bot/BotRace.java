@@ -31,7 +31,7 @@ import java.util.Random;
 /**
  * A race for bots without a window (bots/PROTOCOL.md):
  * <pre>
- *   ./gradlew botRace -Ptrack=road -Plaps=3 -Popponents=7 -PbotCount=1 [-Plockstep=true] [-Presults=out.json]
+ *   ./gradlew botRace -Ptrack=grandprix -Plaps=3 -Popponents=7 -PbotCount=1 [-Plockstep=true] [-Presults=out.json]
  * </pre>
  * Waits for {@code botCount} bots on {@code -Pport} (4510), lines them up with the built-in AI
  * (the bots from grid slot {@code -Pstart}, default the back), races, prints the classification
@@ -106,7 +106,7 @@ public final class BotRace {
         }
         loop.addListener(director);
         director.startRace(laps, 0);
-        // every bot's car runs the same wing: 8 of 10 on the road course, none on the oval
+        // every bot's car runs the same wing: 8 of 10 on the Grand Prix circuit, none on the oval
         boolean training = Boolean.getBoolean("training");
         for (Map.Entry<Car, ExternalDriver> e : drivers.entrySet()) {
             Car car = e.getKey();
@@ -115,8 +115,29 @@ public final class BotRace {
                 // clamped inside the walls), and the lap tracker follows it
                 e.getValue().setResetHandler(r -> {
                     float s = TrackSpline.wrapS((float) Json.num(r, "s", 0));
+                    float v = (float) Math.clamp(Json.num(r, "speed", 0), 0, 100);
+                    // "pack": gap m behind the first car ahead of s, at its speed (training in traffic)
+                    float pack = (float) Json.num(r, "pack", 0);
+                    boolean packed = false;
+                    if (pack > 0f) {
+                        Car target = null;
+                        float best = Float.MAX_VALUE;
+                        for (Car o : field) {
+                            if (o == car) continue;
+                            float ds = TrackSpline.wrapS(o.trackS() - s);
+                            if (ds < best) { best = ds; target = o; }
+                        }
+                        if (target != null) {
+                            float cand = TrackSpline.wrapS(target.trackS() - pack);
+                            boolean clear = true;
+                            for (Car o : field) {
+                                if (o != car && Math.abs(TrackSpline.deltaS(cand, o.trackS())) < 10f) clear = false;
+                            }
+                            if (clear) { s = cand; v = target.speed(); packed = true; }
+                        }
+                    }
                     // not on top of another car: move on until 40 m behind / 20 m ahead are clear
-                    for (int tries = 0; tries < 50; tries++) {
+                    for (int tries = 0; tries < 50 && !packed; tries++) {
                         boolean clear = true;
                         for (Car o : field) {
                             float ds = TrackSpline.deltaS(s, o.trackS());
@@ -126,14 +147,13 @@ public final class BotRace {
                         s = TrackSpline.wrapS(s + 60f);
                     }
                     float d = (float) Math.clamp(Json.num(r, "d", 0), track.minD(s) + 1.5, track.maxD(s) - 1.5);
-                    float v = (float) Math.clamp(Json.num(r, "speed", 0), 0, 100);
                     car.placeOnTrack(track, s, d, v);
                     car.updateTrackPosition(track);
                     director.getLapTracker().teleport(director.entryOf(car), s);
                     director.driverOf(car).resetLane();
                 });
             }
-            director.driverOf(e.getKey()).setDownforceLevel(TrackSpline.isRoadCourse() ? 0.8f : 0.0f);
+            director.driverOf(e.getKey()).setDownforceLevel(TrackSpline.isGrandPrix() ? 0.8f : 0.0f);
             e.getValue().welcome(director.carId(e.getKey()), lockstep ? "training" : "race", track);
         }
 

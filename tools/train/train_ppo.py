@@ -25,14 +25,16 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.dirname(__file__))
 
 
-def make_env(rank, track, opponents, strict=False):
+def make_env(rank, track, opponents, strict=False, off_cost=0.5, contact_cost=None, limits_cost=None, hot_starts=0.0, pack_starts=0.0):
     """opponents: one number, or a list cycled over the envs (e.g. 0,3,5,7: a mix of solo laps and traffic)."""
     counts = [int(x) for x in str(opponents).split(",")]
     n = counts[rank % len(counts)]
 
     def _f():
         from racingsim_env import RacingSimEnv
-        return RacingSimEnv(track=track, port=4600 + rank, opponents=n, seed=rank, strict=strict)
+        return RacingSimEnv(track=track, port=4600 + rank, opponents=n, seed=rank, strict=strict, off_cost=off_cost,
+                            contact_cost=contact_cost, limits_cost=limits_cost, hot_starts=hot_starts,
+                            pack_starts=pack_starts)
     return _f
 
 
@@ -92,7 +94,7 @@ def export(model, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--track", default="road")
+    ap.add_argument("--track", default="grandprix")
     ap.add_argument("--envs", type=int, default=8)
     ap.add_argument("--steps", type=int, default=3_000_000)
     ap.add_argument("--clone", type=int, default=200_000)
@@ -100,6 +102,12 @@ def main():
     ap.add_argument("--resume", help="a saved model (.zip) to go on training (no cloning then)")
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--strict", action="store_true", help="track limits end the episode; harder contact / crash penalties")
+    ap.add_argument("--off-cost", type=float, default=0.5, help="reward lost per step with two or more wheels off the tarmac")
+    ap.add_argument("--contact-cost", type=float, help="reward lost per contact (default 5, strict 10)")
+    ap.add_argument("--hot-starts", type=float, default=0.0, help="share of episodes started just before a recent mistake")
+    ap.add_argument("--pack-starts", type=float, default=0.0, help="share of episodes started right behind an AI car")
+    ap.add_argument("--log-std", type=float, help="set the policy's action noise (log std) when resuming")
+    ap.add_argument("--limits-cost", type=float, help="reward lost per track-limits penalty (default 10, strict 30)")
     args = ap.parse_args()
 
     from stable_baselines3 import PPO
@@ -108,10 +116,15 @@ def main():
 
     run = os.path.join(ROOT, "tools", "train", "runs", f"ppo-{args.track}-{time.strftime('%Y%m%d-%H%M%S')}")
     os.makedirs(run, exist_ok=True)
-    venv = VecMonitor(SubprocVecEnv([make_env(i, args.track, args.opponents, args.strict) for i in range(args.envs)]))
+    venv = VecMonitor(SubprocVecEnv([make_env(i, args.track, args.opponents, args.strict, args.off_cost,
+                                       args.contact_cost, args.limits_cost, args.hot_starts, args.pack_starts) for i in range(args.envs)]))
     policy_kwargs = dict(net_arch=dict(pi=[128, 128], vf=[256, 256]), log_std_init=-1.0)
     if args.resume:
         model = PPO.load(args.resume, env=venv, custom_objects={"learning_rate": args.lr})
+        if args.log_std is not None:
+            import torch
+            with torch.no_grad():
+                model.policy.log_std.fill_(args.log_std)
     else:
         model = PPO("MlpPolicy", venv, n_steps=1024, batch_size=4096, gamma=0.995, gae_lambda=0.95,
                     learning_rate=args.lr, ent_coef=0.0, clip_range=0.2, policy_kwargs=policy_kwargs, verbose=1)
@@ -123,7 +136,7 @@ def main():
             finally:
                 env.close()
             clone(model, obs_l, act_l)
-    model.learn(args.steps, callback=CheckpointCallback(200_000, run, name_prefix="ppo"))
+    model.learn(args.steps, callback=CheckpointCallback(max(400_000 // args.envs, 1), run, name_prefix="ppo"))
     model.save(os.path.join(run, "final"))
     export(model, os.path.join(run, "policy.json"))
     venv.close()

@@ -83,7 +83,7 @@ public final class GroundShade {
     public float offsetAt(float x, float z) {
         tmp.set(x, 0, z);
         float d = track.project(tmp, tp).d;
-        // the road course has no infield: the distance either side of the track
+        // the Grand Prix circuit has no infield: the distance either side of the track
         return TrackSpline.isOval() ? d : Math.abs(d);
     }
 

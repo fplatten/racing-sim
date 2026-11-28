@@ -20,7 +20,7 @@ import java.util.Properties;
  *   <li>the file named by {@code -DaiParams=<file.properties>} (the trainer, tools/train/tune_ai.py,
  *       writes one per candidate);</li>
  *   <li>the selected track's {@code AI/<track>.properties} on the class path (the tuned values the
- *       game ships, one file for the oval and one for the road course);</li>
+ *       game ships, one file for the oval and one for the Grand Prix circuit);</li>
  *   <li>the default in the code.</li>
  * </ol>
  * The Unreal version reads the same files (Content/AI/&lt;track&gt;.properties).

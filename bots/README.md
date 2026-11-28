@@ -15,7 +15,7 @@ The same bot races in both games: this Java game and the Unreal version
 | Lua 5.3 / 5.4 / LuaJIT | `lua/racingsim_bot.lua` | `lua/baseline.lua` | LuaSocket (`luarocks install luasocket`) |
 
 The four baselines are the same algorithm with the same numbers. The Python and Java ones lap the
-road course in exactly the same time (120.32 s alone in the Java game, 120.01 s in the Unreal one).
+Grand Prix circuit in exactly the same time (120.32 s alone in the Java game, 120.01 s in the Unreal one).
 The C# and Lua versions have not been run yet.
 
 ## Quick start
@@ -23,7 +23,7 @@ The C# and Lua versions have not been run yet.
 1. Start a race that waits for a bot. The fastest way is headless, which races as fast as the CPU
    allows:
    ```
-   ./gradlew botRace -Ptrack=road -Plaps=1 -Popponents=7
+   ./gradlew botRace -Ptrack=grandprix -Plaps=1 -Popponents=7
    ```
 2. When it prints `Waiting for 1 bot(s)...`, start your bot. Use one of these:
    ```
@@ -43,7 +43,7 @@ The C# and Lua versions have not been run yet.
 
 ### In the game, to watch it
 
-- **Java:** `./gradlew run -Pbots=4510 -Ptrack=road`, or `RACINGSIM_BOTS=4510` with the packaged game.
+- **Java:** `./gradlew run -Pbots=4510 -Ptrack=grandprix`, or `RACINGSIM_BOTS=4510` with the packaged game.
 - **Unreal:** `RacingSim.exe -Bots=4510`.
 
 Connect your bots before you start the race. The menu lists them, and each one takes an AI car,

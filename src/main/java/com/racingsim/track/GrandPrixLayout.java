@@ -1,17 +1,17 @@
 package com.racingsim.track;
 
 /**
- * The road course's centerline control points: (x, z) pairs in metres (the Unreal port's (x, y),
+ * The Grand Prix circuit's centerline control points: (x, z) pairs in metres (the Unreal port's (x, y),
  * same handedness: Java z = Unreal y), one every ~5 m in driving order (clockwise) from the
  * start/finish line. Traced from a circuit map and smoothed so each corner keeps the map's angle
  * with a realistic radius (the first-turn hairpin ~24 m, the fast valley sweep ~130-260 m, the
  * long double left ~120 m, the flat-out left ~200 m, the last chicane ~21-28 m); {@link TrackSpline}
- * scales the lap to exactly 7,004 m. Copied from the Unreal port's Sim/RoadLayout.inl (generated
- * by its Scripts/road_track/).
+ * scales the lap to exactly 7,004 m. Copied from the Unreal port's Sim/GrandPrixLayout.inl (generated
+ * by its Scripts/grandprix_track/).
  */
-final class RoadLayout {
+final class GrandPrixLayout {
 
-    private RoadLayout() { }
+    private GrandPrixLayout() { }
 
     static final float[] POINTS = {
         -1195.89f, 575.53f, -1199.12f, 571.35f, -1202.34f, 567.18f, -1205.57f, 563.00f, -1208.79f, 558.82f, -1212.01f, 554.64f,

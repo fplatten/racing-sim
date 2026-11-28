@@ -62,7 +62,7 @@ tasks.withType<JavaCompile> {
 
 // Tuning overrides, passed on to the game (run), simCheck and carCheck as system properties:
 // -PaiSling=2 -PpowerScale=1.1 ... (the AI's -Pai*= settings in ai/AIDriver.java and app/RaceDirector.java,
-// the engine's -PpowerScale= and -PfinalDrive= in vehicle/VehicleSpec.java), -Ptrack=road (the road course)
+// the engine's -PpowerScale= and -PfinalDrive= in vehicle/VehicleSpec.java), -Ptrack=grandprix (the Grand Prix circuit)
 // and -Pcar=indy|f1 (that car on either track; by default the Indy car races the oval, the Formula car the road);
 // -PplayerPaint=N gives the player's Formula car another team's paint scheme (vehicle/CarPaint)
 fun JavaExec.passTuning() {
@@ -132,7 +132,7 @@ tasks.register("evalArgs") {
     }
 }
 
-// A headless race for external bots (bots/PROTOCOL.md): ./gradlew botRace -Ptrack=road -Plaps=3
+// A headless race for external bots (bots/PROTOCOL.md): ./gradlew botRace -Ptrack=grandprix -Plaps=3
 // -Popponents=7 -PbotCount=1 [-Plockstep=false] [-Pstart=<grid slot>] [-Pseed=] [-Presults=out.json];
 // start the bot(s) after "Waiting for ... bot(s)"
 tasks.register<JavaExec>("botRace") {

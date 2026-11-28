@@ -57,7 +57,7 @@ public final class HeadlessSimCheck {
         space.setGravity(new Vector3f(0, -9.81f, 0));
         FixedStepPhysics loop = FixedStepPhysics.install(space);
 
-        // the track: -Ptrack=road races on the road course (a standing start)
+        // the track: -Ptrack=grandprix races on the Grand Prix circuit (a standing start)
         TrackSpline.selectLayout(com.racingsim.track.TrackLayout.fromSystemProperty());
         System.out.println("Track: " + TrackSpline.layout().title() + ", car: " + VehicleSpec.selectedType());
         TrackSpline track = new TrackSpline();
@@ -323,7 +323,7 @@ public final class HeadlessSimCheck {
         }
         System.out.printf("Player mode %s: AI->player contacts %d (all car-car contacts %d), recoveries %d, max player speed %.1f mph%n",
                 playerMode, playerContacts[0], anyContacts[0], director.getRecoveries(), maxSpeed * 2.23694f);
-        if (TrackSpline.isRoadCourse()) System.out.printf("Track limits: %d penalties%n", director.trackLimitsTotal());
+        if (TrackSpline.isGrandPrix()) System.out.printf("Track limits: %d penalties%n", director.trackLimitsTotal());
         System.out.printf("Tire squeal: max %.2f, audible (>0.2) for %.1f s%n", maxSqueal, squealFrames / 60f);
         float bestSum = 0f, fastest = Float.MAX_VALUE;
         int bestCount = 0;
@@ -366,7 +366,7 @@ public final class HeadlessSimCheck {
                 100.0 * a.offReturning / off, 100.0 * a.offTracking / off);
         System.out.printf("AI passing: closing speed at pull-out %.1f m/s; abandoned: not gaining %d, too late for the turn %d, yielded on the outside %d, lane closed %d%n",
                 a.passStarts > 0 ? a.closingAtStart / a.passStarts : 0.0, a.abortStall, a.abortLate, a.abortYield, a.abortBlocked);
-        if (TrackSpline.isRoadCourse()) {
+        if (TrackSpline.isGrandPrix()) {
             System.out.printf("AI late braking down the inside: %d tried, %d made the pass%n", a.outbrakeStarts, a.outbrakesDone);
         }
         StringBuilder err = new StringBuilder();

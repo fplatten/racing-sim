@@ -18,8 +18,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from racingsim_bot import Bot, Control  # noqa: E402
 
 GRIP_USE = 0.85                             # share of the tires' grip planned on
-AERO_GRIP = {"road": 0.0025, "oval": 0.0010}  # extra cornering grip per (m/s)^2 from the downforce
-BRAKE_DECEL = {"road": 16.0, "oval": 9.0}   # m/s^2 planned under braking
+AERO_GRIP = {"grandprix": 0.0025, "oval": 0.0010}  # extra cornering grip per (m/s)^2 from the downforce
+BRAKE_DECEL = {"grandprix": 16.0, "oval": 9.0}   # m/s^2 planned under braking
 LOOK_BASE, LOOK_PER_SPEED = 8.0, 0.35       # steering look-ahead (m, + per m/s)
 STEER_GAIN, YAW_DAMP = 2.2, 0.25            # steer per rad of heading error, per rad/s of yaw rate error
 PASS_OFFSET = 3.2                           # m beside a car being passed
@@ -36,7 +36,7 @@ class Baseline(Bot):
 
     def on_tick(self, st):
         car = st["car"]
-        layout = self.track.layout if self.track else "road"
+        layout = self.track.layout if self.track else "grandprix"
         v = max(car["speed"], 1.0)
         s, d = car["s"], car["d"]
 

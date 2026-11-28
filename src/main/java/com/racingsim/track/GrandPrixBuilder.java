@@ -22,7 +22,7 @@ import static com.racingsim.track.TrackBuilder.gray;
 import static com.racingsim.track.TrackBuilder.uvRect;
 
 /**
- * The road course's surfaces (port of the Unreal version's Track/RoadCourse.cpp): the road with
+ * The Grand Prix circuit's surfaces (port of the Unreal version's Track/GrandPrix.cpp): the road with
  * its slopes, white edge lines, red and white kerbs through the turns, grass run-off out to a
  * barrier on each side, the checkered start/finish line, the grid boxes and braking boards. The
  * surface meshes double as the static Bullet collider, in the same sub-mesh order as the oval's
@@ -32,7 +32,7 @@ import static com.racingsim.track.TrackBuilder.uvRect;
  * The land around it is {@link Terrain}: wooded hills that meet the barriers at the track's height
  * (render only); below everything, 2 m under the lowest point of the track, is the ground plane.
  */
-final class RoadCourseBuilder {
+final class GrandPrixBuilder {
 
     private static final float ROW_STEP = 2.0f;
     private static final float ASPHALT_TILE = 3f, GRASS_TILE = 4f, WALL_TILE = 4f;
@@ -42,14 +42,14 @@ final class RoadCourseBuilder {
     private static final ColorRGBA KERB_RED = new ColorRGBA(0.72f, 0.05f, 0.04f, 1);
     private static final ColorRGBA STEEL = new ColorRGBA(0.35f, 0.35f, 0.37f, 1);
     private static final Vector3f UP = Vector3f.UNIT_Y;
-    /** Height of the ground plane: 2 m below the road course's lowest point (y = 0). */
+    /** Height of the ground plane: 2 m below the Grand Prix circuit's lowest point (y = 0). */
     static final float GROUND_Y = -2f;
 
     private final TrackBuilder owner;
     private final TrackSpline track;
     private final AssetManager assets;
 
-    RoadCourseBuilder(TrackBuilder owner, TrackSpline track, AssetManager assets) {
+    GrandPrixBuilder(TrackBuilder owner, TrackSpline track, AssetManager assets) {
         this.owner = owner;
         this.track = track;
         this.assets = assets;

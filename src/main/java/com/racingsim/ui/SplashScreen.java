@@ -57,7 +57,7 @@ public final class SplashScreen {
         centered(font, "RACING SIM", base * 4.4f, ColorRGBA.White, height * 0.58f + 160);
         // (names the track being built: the one TrackSpline.selectLayout chose)
         centered(font, com.racingsim.track.TrackSpline.isOval() ? "2.5-MILE OVAL   -   OPEN-WHEEL RACING   -   33-CAR FIELD"
-                        : "4.352-MILE ROAD COURSE   -   OPEN-WHEEL RACING   -   STANDING START", base * 1.1f,
+                        : "4.352-MILE GRAND PRIX CIRCUIT   -   OPEN-WHEEL RACING   -   STANDING START", base * 1.1f,
                 new ColorRGBA(1f, 0.85f, 0.35f, 1f), height * 0.58f + 62);
 
         barX = (width - BAR_W) / 2;

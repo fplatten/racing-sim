@@ -21,7 +21,7 @@ import com.jme3.math.FastMath;
  *                      over the last 160 m (exit of turn 2) the grass median tapers to nothing and the
  *                      lane slides out to merge with the race track, becoming the normal apron
  * </pre>
- * The oval only: on the road course nothing is ever in the pit lane (the queries below say so).
+ * The oval only: on the Grand Prix circuit nothing is ever in the pit lane (the queries below say so).
  */
 public final class PitLane {
 
@@ -122,7 +122,7 @@ public final class PitLane {
      * infield beside the pit exit lane (no inner wall there), or the inner wall.
      */
     public static float innerLimit(float s) {
-        if (!TrackSpline.isOval()) return TrackSpline.INNER_WALL;   // (the road course: see TrackSpline.minD)
+        if (!TrackSpline.isOval()) return TrackSpline.INNER_WALL;   // (the Grand Prix circuit: see TrackSpline.minD)
         if (inPitRoad(s)) return backD(s);
         if (inExitLane(s)) return laneInner(s) - 25f;
         return TrackSpline.INNER_WALL;

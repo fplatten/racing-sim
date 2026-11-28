@@ -169,6 +169,7 @@ public final class VehiclePhysics {
         hasPrevVel = false;
         hasPost = false;
         lateralG = longitudinalG = 0f;
+        speed = forwardSpeed = newSpeed;   // what sensors read before the next step
     }
 
     // ------------------------------------------------------------------ simulation

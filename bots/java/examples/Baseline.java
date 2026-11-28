@@ -10,8 +10,8 @@ import racingsim.bot.Bot;
 public class Baseline extends Bot {
 
     static final double GRIP_USE = 0.85;                     // share of the tires' grip planned on
-    static final double AERO_GRIP_ROAD = 0.0025, AERO_GRIP_OVAL = 0.0010;   // cornering grip per (m/s)^2 of downforce
-    static final double BRAKE_DECEL_ROAD = 16.0, BRAKE_DECEL_OVAL = 9.0;    // m/s^2 planned under braking
+    static final double AERO_GRIP_GRAND_PRIX = 0.0025, AERO_GRIP_OVAL = 0.0010;   // cornering grip per (m/s)^2 of downforce
+    static final double BRAKE_DECEL_GRAND_PRIX = 16.0, BRAKE_DECEL_OVAL = 9.0;    // m/s^2 planned under braking
     static final double LOOK_BASE = 8.0, LOOK_PER_SPEED = 0.35;            // steering look-ahead (m, + per m/s)
     static final double STEER_GAIN = 2.2, YAW_DAMP = 0.25;
     static final double PASS_OFFSET = 3.2, SPEED_MARGIN = 0.5;
@@ -26,7 +26,7 @@ public class Baseline extends Bot {
 
     @Override
     public Control onTick(State st) {
-        boolean road = track == null || track.layout.equals("road");
+        boolean grandPrix = track == null || track.layout.equals("grandprix");
         double v = Math.max(st.car("speed"), 1.0), s = st.car("s"), d = st.car("d");
 
         // the lane: the middle of the road, or beside a car close ahead
@@ -58,8 +58,8 @@ public class Baseline extends Bot {
 
         // speed
         double muG = GRIP_USE * ((Number) ((java.util.Map<?, ?>) welcome.get("car")).get("tireMu")).doubleValue() * 9.81;
-        double aero = road ? AERO_GRIP_ROAD : AERO_GRIP_OVAL;
-        double dec = road ? BRAKE_DECEL_ROAD : BRAKE_DECEL_OVAL;
+        double aero = grandPrix ? AERO_GRIP_GRAND_PRIX : AERO_GRIP_OVAL;
+        double dec = grandPrix ? BRAKE_DECEL_GRAND_PRIX : BRAKE_DECEL_OVAL;
         double target = 200;
         for (int i = -1; i < st.ahead.length; i++) {
             double x = i < 0 ? 0 : st.ahead[i][0], kk = st.ahead[Math.max(i, 0)][1];
