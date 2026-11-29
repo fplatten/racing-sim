@@ -13,7 +13,7 @@
    written as policy.json (layer sizes, weights, biases, the tanh activation) for a dependency-free
    forward pass in the games.
 
-Not run yet in this repository: it needs the packages above (about 2 GB with torch).
+Needs the packages above (about 2 GB with torch). See "Train a bot" in the README for a traffic round.
 """
 import argparse
 import json
