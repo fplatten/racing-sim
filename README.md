@@ -53,7 +53,7 @@
    - **Track:** OVAL or GRAND PRIX (rebuilds the world, keeps your other settings).
    - **Race length**, **opponents** (1–32), **starting position**, **pit stops** (oval only).
    - **Downforce:** SPEED (0) to CONTROL (10). More wing means more grip but less top speed: about 233 mph at 0, 213 at 10.
-   - **Bots:** the bots that are connected.
+   - **Bot driver / bot starts:** race a bot file in your car or on the grid ([below](#race-a-bot)).
 3. **Start:**
    - **Oval:** a rolling start at ~130 mph. The AI holds its lanes through Turns 1–2, then races.
    - **Grand Prix circuit:** go when all five red lights go out.
@@ -127,6 +127,22 @@ A bot is a separate program that drives one car over a local TCP socket (JSON li
 
 ### Race a bot
 
+**From the menu** (the easiest way):
+1. **BOT DRIVER:** press Enter (or Right) to open the file browser and choose a bot file. Left removes it.
+
+   | File | How it runs |
+   |---|---|
+   | `.json` | A trained policy (`policy.json` from training), run inside the game: no Python needed |
+   | `.py` | With Python |
+   | `.exe`, `.bat` / `.cmd`, `.jar` | As a program (`.jar` with `java -jar`) |
+
+   - The game starts it, with `--port` set, and the status line shows when it has connected.
+   - A program's output goes to `racingsim-bot.log` in the temp folder.
+2. **BOT STARTS:** where it races: **YOUR CAR**, or a grid position (P1 = pole).
+3. **Enter** on any other row starts the race.
+
+**By hand**, for any number of bots:
+
 1. **Start the game with the bot server on:**
    - packaged game: set `RACINGSIM_BOTS=4510`, then run `RacingSim.exe`;
    - from source: `./gradlew run -Pbots=4510 -Ptrack=grandprix`.
@@ -136,6 +152,8 @@ A bot is a separate program that drives one car over a local TCP socket (JSON li
    - `RACINGSIM_BOT_PLAYER=1` lets the first bot drive your car.
 3. **Watch:** the lines a bot sends in `control.debug.lines` are drawn over the track.
 4. **Lost bots:** if a bot goes quiet for 2 s, the built-in AI takes its car back.
+
+**Scripted**, as if chosen on the menu: `RACINGSIM_BOT_FILE=<file>` and `RACINGSIM_BOT_SLOT=<0 your car | grid position>` (with the screenshot helpers below).
 
 **Headless**, as fast as the CPU allows:
 ```

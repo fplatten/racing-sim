@@ -164,6 +164,66 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
 
     // ------------------------------------------------------------------ bots (bots/PROTOCOL.md)
     private com.racingsim.bot.BotServer botServer;
+    /** The bot chosen from a file on the menu's BOT DRIVER row (started by the game). */
+    private final com.racingsim.bot.BotLauncher fileBot = new com.racingsim.bot.BotLauncher();
+    private java.util.concurrent.CompletableFuture<java.nio.file.Path> browsing;
+    private java.nio.file.Path lastBotFile;
+    private String botFileError;
+
+    /** The bot server, started on demand (port 4510, or any free port if that one is taken). */
+    private com.racingsim.bot.BotServer ensureBotServer() throws java.io.IOException {
+        if (botServer == null) {
+            try {
+                botServer = new com.racingsim.bot.BotServer(com.racingsim.bot.BotServer.DEFAULT_PORT);
+            } catch (java.io.IOException e) {
+                botServer = new com.racingsim.bot.BotServer(0);
+            }
+        }
+        return botServer;
+    }
+
+    /** BOT DRIVER: opens the file browser (the game keeps running; see pollBotBrowser). */
+    private void browseBot() {
+        if (browsing != null) return;
+        browsing = com.racingsim.bot.BotLauncher.browse(com.racingsim.bot.BotLauncher.startFolder(lastBotFile));
+    }
+
+    private void pollBotBrowser() {
+        if (browsing == null || !browsing.isDone()) return;
+        java.nio.file.Path f;
+        try {
+            f = browsing.join();
+        } catch (RuntimeException e) {
+            botFileError = "cannot open the file browser: " + e.getMessage();
+            f = null;
+        }
+        browsing = null;
+        if (f != null) chooseBotFile(f);
+    }
+
+    /** Starts the bot in a chosen file (the menu's BOT DRIVER row shows it). */
+    private void chooseBotFile(java.nio.file.Path f) {
+        if (!com.racingsim.bot.BotLauncher.supported(f)) {
+            botFileError = f.getFileName() + " is not a bot (.py, .json, .exe, .bat, .cmd or .jar)";
+            return;
+        }
+        try {
+            fileBot.launch(f, ensureBotServer());
+            lastBotFile = f;
+            botFileError = null;
+            menu.setBotFile(f.getFileName().toString());
+        } catch (java.io.IOException e) {
+            fileBot.stop();
+            menu.setBotFile(null);
+            botFileError = f.getFileName() + ": " + e.getMessage();
+        }
+    }
+
+    private void removeBot() {
+        fileBot.stop();
+        botFileError = null;
+        menu.setBotFile(null);
+    }
     private com.jme3.scene.Geometry botDebug;
 
     /**
@@ -173,23 +233,41 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
      */
     private void attachBots() {
         if (botServer == null) return;
-        List<com.racingsim.bot.BotConnection> ready = botServer.ready();
+        List<com.racingsim.bot.BotConnection> ready = new ArrayList<>(botServer.ready());
         if (ready.isEmpty()) return;
+        int hz = Integer.getInteger("botHz", 30);
+        // a recorded movie runs slower than real time anyway: there the game waits for every bot's
+        // answer (lockstep, as in training), so a bot never drives a control tick late
+        boolean lockstep = movieFile != null || Boolean.getBoolean("botLockstep") || System.getenv("RACINGSIM_BOT_LOCKSTEP") != null;
+        List<Car> field = director.getCars();
+        java.util.Set<Car> taken = new java.util.HashSet<>();
+        // the bot chosen on the menu: the car at its grid position, or yours. A trained policy runs in
+        // the game and answers at once, so it drives in lockstep, as it was trained.
+        com.racingsim.bot.BotConnection chosen = menu.hasBot() ? fileBot.connection(botServer) : null;
+        if (chosen != null) {
+            int slot = menu.botSlot();
+            Car c = slot <= 0 ? director.getPlayer() : field.get(Math.min(slot, field.size()) - 1);
+            attachBot(chosen, c, hz, lockstep || fileBot.inProcess());
+            ready.remove(chosen);
+            taken.add(c);
+        }
+        // other connected bots: your car with RACINGSIM_BOT_PLAYER, then AI cars from the back
         boolean botPlayer = Boolean.getBoolean("botPlayer") || System.getenv("RACINGSIM_BOT_PLAYER") != null;
         List<Car> targets = new ArrayList<>();
-        if (botPlayer) targets.add(director.getPlayer());
-        List<Car> field = director.getCars();
-        for (int i = field.size() - 1; i >= 0; i--) if (!field.get(i).isPlayer()) targets.add(field.get(i));
-        int hz = Integer.getInteger("botHz", 30);
-        for (int k = 0; k < Math.min(ready.size(), targets.size()); k++) {
-            Car c = targets.get(k);
-            com.racingsim.bot.BotConnection bc = ready.get(k);
-            com.racingsim.bot.ExternalDriver d = new com.racingsim.bot.ExternalDriver(bc, c, hz, false);
-            director.attachBot(c, d);
-            director.entryOf(c).name = bc.name();
-            d.welcome(director.carId(c), "race", track);
-            System.out.println("Bot " + bc.name() + " drives " + (c.isPlayer() ? "your car" : c.getName()));
+        if (botPlayer && !taken.contains(director.getPlayer())) targets.add(director.getPlayer());
+        for (int i = field.size() - 1; i >= 0; i--) {
+            Car c = field.get(i);
+            if (!c.isPlayer() && !taken.contains(c)) targets.add(c);
         }
+        for (int k = 0; k < Math.min(ready.size(), targets.size()); k++) attachBot(ready.get(k), targets.get(k), hz, lockstep);
+    }
+
+    private void attachBot(com.racingsim.bot.BotConnection bc, Car c, int hz, boolean lockstep) {
+        com.racingsim.bot.ExternalDriver d = new com.racingsim.bot.ExternalDriver(bc, c, hz, lockstep);
+        director.attachBot(c, d);
+        director.entryOf(c).name = bc.name();
+        d.welcome(director.carId(c), "race", track);
+        System.out.println("Bot " + bc.name() + " drives " + (c.isPlayer() ? "your car" : c.getName()));
     }
 
     /** The bots' debug lines ({@code control.debug.lines}), drawn over the track. */
@@ -628,6 +706,7 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
 
     @Override
     public void destroy() {
+        fileBot.stop();
         super.destroy();                     // the video recorder finishes the AVI here
         if (movieFile != null) {
             try {
@@ -771,6 +850,17 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
             return;
         }
         if (name.equals(KEY_ENTER)) name = MENU_OK;
+        if (state == State.MENU && menu.onBotRow()) {        // BOT DRIVER: choose a file / remove the bot
+            heldDirection = 0;
+            if (name.equals(MENU_OK) || name.equals(MENU_RIGHT)) {
+                browseBot();
+                return;
+            }
+            if (name.equals(MENU_LEFT)) {
+                removeBot();
+                return;
+            }
+        }
         switch (state) {
             case MENU -> {
                 switch (name) {
@@ -807,12 +897,22 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
             if (splashFade <= 0f) guiNode.detachChild(splash.getNode());
         }
         if (autoShotDir != null) autoShots(tpf);
+        pollBotBrowser();
+        if (browsing != null) {
+            menu.setBotStatus("Choose a bot file in the file browser...");
+        } else if (botFileError != null) {
+            menu.setBotStatus(botFileError);
+        } else if (fileBot.file() != null) {
+            menu.setBotStatus("BOT " + fileBot.file().getFileName() + ": " + fileBot.status(botServer));
+        }
         if (botServer != null) {
-            List<com.racingsim.bot.BotConnection> ready = botServer.ready();
-            StringBuilder names = new StringBuilder();
-            for (com.racingsim.bot.BotConnection b : ready) names.append(names.length() > 0 ? ", " : "").append(b.name());
-            menu.setBotStatus(ready.isEmpty() ? "Bot server on port " + botServer.port() + ": no bots connected"
-                    : "BOTS: " + names + " (they take AI cars from the back)");
+            if (browsing == null && botFileError == null && fileBot.file() == null) {
+                List<com.racingsim.bot.BotConnection> ready = botServer.ready();
+                StringBuilder names = new StringBuilder();
+                for (com.racingsim.bot.BotConnection b : ready) names.append(names.length() > 0 ? ", " : "").append(b.name());
+                menu.setBotStatus(ready.isEmpty() ? "Bot server on port " + botServer.port() + ": no bots connected"
+                        : "BOTS: " + names + " (they take AI cars from the back)");
+            }
             if (state == State.RACE) drawBotDebug();
         }
         Car player = director.getPlayer();
@@ -899,6 +999,21 @@ public final class RaceApp extends SimpleApplication implements ActionListener {
             guiNode.setCullHint(com.jme3.scene.Spatial.CullHint.Always);
         }
         if ("menu".equals(System.getenv("RACINGSIM_SHOT_CONFIRM"))) openConfirm();
+        String botFile = System.getenv("RACINGSIM_BOT_FILE");           // as if chosen on BOT DRIVER
+        if (botFile != null) {
+            chooseBotFile(java.nio.file.Path.of(botFile));
+            String slot = System.getenv("RACINGSIM_BOT_SLOT");          // 0 = your car, else a grid position
+            if (slot != null) menu.setBotSlot(Integer.parseInt(slot));
+            long end = System.currentTimeMillis() + 15_000;              // the race starts right away: wait for it
+            while (botServer != null && fileBot.connection(botServer) == null && System.currentTimeMillis() < end) {
+                try {
+                    Thread.sleep(50);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
         if (System.getenv("RACINGSIM_SHOT_MENU") != null) return;      // keep the menu on screen
         if (System.getenv("RACINGSIM_MOUSE_STEER") != null) playerInput.setMouseSteering(true);   // HUD state only
         if (System.getenv("RACINGSIM_AUTOPILOT") != null) {               // AI drives the player car

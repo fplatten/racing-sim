@@ -18,6 +18,8 @@ import com.racingsim.track.TrackLayout;
  * (1..32, i.e. a field of up to 33 cars), the player's starting position (P1 .. last) and the
  * number of mandatory pit stops (0..3, the oval only) every car must make, and the downforce (wing) setting of the
  * player's car on a slider from minimum downforce (max speed) to maximum downforce (max control).
+ * BOT DRIVER chooses a bot file (Enter or Right opens the file browser, Left removes it) and BOT
+ * STARTS where it races: your car, or a grid position.
  * Up/Down selects a setting, Left/Right changes it, Enter starts the race.
  */
 public final class MenuScreen {
@@ -29,7 +31,7 @@ public final class MenuScreen {
     public static final int MAX_PIT_STOPS = 3;
     /** Downforce slider: 0 = minimum downforce (max speed) .. DOWNFORCE_STEPS = maximum (max control). */
     public static final int DOWNFORCE_STEPS = 10;
-    private static final int ROWS = 6, TRACK_ROW = 0, PIT_ROW = 4, DOWNFORCE_ROW = 5;
+    private static final int ROWS = 8, TRACK_ROW = 0, PIT_ROW = 4, DOWNFORCE_ROW = 5, BOT_ROW = 6, BOT_START_ROW = 7;
     private static final float SLIDER_W = 180f;
 
     private static final ColorRGBA PANEL = new ColorRGBA(0.02f, 0.03f, 0.06f, 0.72f);
@@ -42,7 +44,7 @@ public final class MenuScreen {
     private final AssetManager assets;
     private final BitmapFont font;
     private final float width;
-    private final String[] labels = {"TRACK", "RACE LENGTH", "OPPONENTS", "STARTING POSITION", "PIT STOPS", "DOWNFORCE"};
+    private final String[] labels = {"TRACK", "RACE LENGTH", "OPPONENTS", "STARTING POSITION", "PIT STOPS", "DOWNFORCE", "BOT DRIVER", "BOT STARTS"};
     private final BitmapText[] labelTexts = new BitmapText[ROWS], valueTexts = new BitmapText[ROWS];
     private final Geometry[] rowBoxes = new Geometry[ROWS];
     private final float[] valueCenters = new float[ROWS];
@@ -55,6 +57,9 @@ public final class MenuScreen {
     private int startPosition = 6;
     private int pitStops = 0;
     private int downforce = 0;
+    /** The bot file's name ("" for none) and its slot: 0 = your car, else the grid position. */
+    private String botFile = "";
+    private int botSlot = -1;
     private Geometry sliderTrack, sliderFill, sliderKnob;
     private BitmapText sliderMin, sliderMax;
     private float sliderX, sliderY;
@@ -65,7 +70,7 @@ public final class MenuScreen {
         this.width = width;
         float base = font.getCharSet().getRenderedSize();
         track = com.racingsim.track.TrackSpline.layout();
-        float pw = 660, ph = 732, px = (width - pw) / 2, py = (height - ph) / 2;
+        float pw = 660, ph = 830, px = (width - pw) / 2, py = (height - ph) / 2;
         rect(px, py, pw, ph, PANEL, 0);
         rect(px, py + ph - 6, pw, 6, ACCENT, 0.1f);
 
@@ -73,13 +78,13 @@ public final class MenuScreen {
         subtitle = centered("", base, DIM, width / 2, py + ph - 110);
         centered("RACE SETUP", base * 1.2f, GOLD, width / 2, py + ph - 160);
 
-        float boxW = 560, boxH = 50, x = width / 2 - boxW / 2;
+        float boxW = 560, boxH = 46, x = width / 2 - boxW / 2;
         for (int i = 0; i < ROWS; i++) {
-            float y = py + ph - 250 - i * (boxH + 10);
+            float y = py + ph - 250 - i * (boxH + 8);
             rowBoxes[i] = rect(x, y, boxW, boxH, IDLE, 0.2f);
-            labelTexts[i] = text(labels[i], base * 1.15f, ColorRGBA.White, x + 22, y + boxH - 14);
+            labelTexts[i] = text(labels[i], base * 1.15f, ColorRGBA.White, x + 22, y + boxH - 12);
             valueCenters[i] = x + boxW - 130;
-            valueTexts[i] = text("", base * 1.4f, ColorRGBA.White, 0, y + boxH - 10);
+            valueTexts[i] = text("", base * 1.3f, ColorRGBA.White, 0, y + boxH - 9);
             if (i == DOWNFORCE_ROW) {
                 // slider: SPEED (min downforce) .. CONTROL (max downforce)
                 sliderX = x + 285;
@@ -96,15 +101,15 @@ public final class MenuScreen {
             }
         }
         centered("UP / DOWN choose a setting  -  LEFT / RIGHT change it  -  ENTER start the race",
-                base, ColorRGBA.White, width / 2, py + 160);
+                base, ColorRGBA.White, width / 2, py + 184);
         centered("W/Up throttle   S/Down brake   A/D steer (or click mouse wheel: mouse steering)   E/Q shift",
-                base * 0.85f, DIM, width / 2, py + 115);
+                base * 0.85f, DIM, width / 2, py + 139);
         centered("T auto gearbox   R reset to start line   C camera   G graphics quality   H help   Esc quit game",
-                base * 0.85f, DIM, width / 2, py + 87);
-        trackHint = centered("", base * 0.85f, DIM, width / 2, py + 59);
-        botStatus = centered("", base * 0.85f, GOLD, width / 2, py + 34);
+                base * 0.85f, DIM, width / 2, py + 111);
+        trackHint = centered("", base * 0.85f, DIM, width / 2, py + 83);
+        botStatus = centered("", base * 0.85f, GOLD, width / 2, py + 31);
         centered("Race in the draft: tuck in behind a car to cut drag and slingshot past.",
-                base * 0.85f, DIM, width / 2, py + 31);
+                base * 0.85f, DIM, width / 2, py + 57);
         refresh();
     }
 
@@ -151,6 +156,40 @@ public final class MenuScreen {
 
     private int customLaps = -1;
 
+    /** True while the BOT DRIVER row is selected (Enter / Right there open the file browser). */
+    public boolean onBotRow() { return row == BOT_ROW; }
+
+    /** The chosen bot file's name, or "" (BOT DRIVER shows it). */
+    public void setBotFile(String name) {
+        botFile = name == null ? "" : name;
+        if (!botFile.isEmpty() && botSlot < 0) botSlot = fieldSize();
+        fixBotSlot(1);
+        refresh();
+    }
+
+    public boolean hasBot() { return !botFile.isEmpty(); }
+
+    /** Sets where the bot races: 0 = your car, else a grid position (moved off your own slot). */
+    public void setBotSlot(int slot) {
+        botSlot = Math.max(0, slot);
+        fixBotSlot(1);
+        refresh();
+    }
+
+    /** Where the chosen bot races: 0 = your car, else its grid position (1 = pole). */
+    public int botSlot() { return botSlot; }
+
+    /** Keeps the bot's grid position valid: on the grid, and never your own slot (that's "YOUR CAR"). */
+    private void fixBotSlot(int dir) {
+        if (botSlot < 0) return;
+        botSlot = Math.min(botSlot, fieldSize());
+        if (botSlot == startPosition) {
+            botSlot += dir;
+            if (botSlot > fieldSize()) botSlot = startPosition - 1;
+            if (botSlot < 1) botSlot = startPosition < fieldSize() ? startPosition + 1 : 0;
+        }
+    }
+
     /** Up / Down: select the previous / next setting. */
     public void moveRow(int delta) {
         row = Math.floorMod(row + delta, ROWS);
@@ -177,8 +216,17 @@ public final class MenuScreen {
             }
             case 3 -> startPosition = Math.max(1, Math.min(fieldSize(), startPosition + delta));
             case PIT_ROW -> pitStops = track.hasPits() ? Math.max(0, Math.min(MAX_PIT_STOPS, pitStops + delta)) : 0;
-            default -> downforce = Math.max(0, Math.min(DOWNFORCE_STEPS, downforce + delta));
+            case DOWNFORCE_ROW -> downforce = Math.max(0, Math.min(DOWNFORCE_STEPS, downforce + delta));
+            case BOT_ROW -> { }                          // the game opens the file browser / removes the bot
+            default -> {
+                if (hasBot()) {
+                    // YOUR CAR (0), then P1 .. last, skipping your own grid slot
+                    botSlot = Math.floorMod(botSlot + delta, fieldSize() + 1);
+                    if (botSlot == startPosition) botSlot = Math.floorMod(botSlot + delta, fieldSize() + 1);
+                }
+            }
         }
+        fixBotSlot(delta >= 0 ? 1 : -1);
         refresh();
         return row == 2 || row == 3;
     }
@@ -195,7 +243,9 @@ public final class MenuScreen {
                 opponents + "   (" + fieldSize() + " cars)",
                 "P" + startPosition + " of " + fieldSize(),
                 !track.hasPits() ? "N/A" : pitStops == 0 ? "NONE" : pitStops + (pitStops == 1 ? " STOP" : " STOPS"),
-                ""};
+                "",
+                botFile.isEmpty() ? "NONE  (ENTER: CHOOSE)" : botFile,
+                !hasBot() ? "-" : botSlot == 0 ? "YOUR CAR" : "P" + botSlot + " of " + fieldSize()};
         for (int i = 0; i < ROWS; i++) {
             boolean on = i == row;
             rowBoxes[i].getMaterial().setColor("Color", on ? ACCENT : IDLE);

@@ -41,6 +41,7 @@
    - Headless options: `-Presults=out.json` writes it to a file, `-Pseed=N` races another mix of AI drivers, and `-Pstart=1` puts the bot on pole.
 
 **In the games:**
+- **From the menu:** on **BOT DRIVER**, Enter opens a file browser. Choose a `.py`, a trained `policy.json`, or an `.exe` / `.bat` / `.cmd` / `.jar`. The game starts it, and **BOT STARTS** puts it in your car or at a grid position.
 - **Grid:** connect before the race starts. Each bot takes an AI car, from the back of the grid, and the menu lists the bots.
 - **Your car:** to have a bot drive it, set `RACINGSIM_BOT_PLAYER=1` (Java) or pass `-BotPlayer` (Unreal).
 - **Debug drawing:** `control.debug.lines` are drawn over the track.

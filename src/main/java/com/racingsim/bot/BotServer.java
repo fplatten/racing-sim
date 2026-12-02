@@ -20,7 +20,7 @@ public final class BotServer {
 
     private final ServerSocket server;
     private final List<BotConnection> bots = new CopyOnWriteArrayList<>();
-    private int nextId = 1;
+    private volatile int nextId = 1;
 
     public BotServer(int port) throws IOException {
         server = new ServerSocket(port, 16, InetAddress.getLoopbackAddress());
@@ -44,6 +44,9 @@ public final class BotServer {
     }
 
     public int port() { return server.getLocalPort(); }
+
+    /** The id given to the newest connection (0 before any). */
+    public int lastId() { return nextId - 1; }
 
     private void acceptLoop() {
         while (!server.isClosed()) {
